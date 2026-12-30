@@ -192,15 +192,15 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
           </Link>
 
           {/* Investigation Trail across top (Prompt Section 4) */}
-          <nav aria-label="Investigation Trail" data-testid="investigation-trail" className="hidden md:flex items-center gap-1 border-l border-[#2C2B28] pl-3 text-[12px] text-[#8A8782] truncate max-w-[340px]">
+          <nav aria-label="Investigation Trail" data-testid="investigation-trail" className="hidden lg:flex shrink-0 items-center gap-1 border-l border-[#2C2B28] pl-3 text-[12px] text-[#8A8782] whitespace-nowrap">
             <span>NSE</span>
-            {trail.slice(0, 3).reverse().map((step) => (
+            {trail.slice(0, 2).reverse().map((step) => (
               <React.Fragment key={step.id}>
                 <span>→</span>
                 <button
                   type="button"
                   onClick={() => jumpToTrail(step)}
-                  className={`truncate hover:text-[#EEEAE4] ${step.stage === stage ? "text-[#B99C72] font-medium" : "text-[#8A8782]"}`}
+                  className={`max-w-[110px] truncate hover:text-[#EEEAE4] ${step.stage === stage ? "text-[#B99C72] font-medium" : "text-[#8A8782]"}`}
                 >
                   {step.label}
                 </button>
@@ -214,16 +214,16 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
             data-testid="command-palette-trigger"
             className="flex min-w-0 items-center gap-1.5 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2.5 py-1 text-[12px] text-[#8A8782] hover:border-[#B99C72] hover:text-[#EEEAE4]"
           >
-            <span className="hidden sm:inline truncate">Search company, radar, Ask ATLAS…</span>
-            <span className="sm:hidden">Search…</span>
+            <span className="hidden lg:inline truncate">Search company, radar, Ask ATLAS…</span>
+            <span className="lg:hidden">Search…</span>
             <kbd className="rounded-[2px] bg-[#1C1C1C] px-1 font-mono text-[11px] text-[#B99C72]">⌘K</kbd>
           </button>
 
           {!publicMode && nifty && (
-            <div className="hidden xl:flex items-center gap-3 border-l border-[#2C2B28] pl-3 font-mono text-[12px]">
-              <span>NIFTY <strong className="text-[#EEEAE4]">{nifty.payload.lastPrice.toLocaleString("en-IN")}</strong> <span className={nifty.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>{formatPercentChange(nifty.payload.changePercent)}</span></span>
-              {bank && <span>BANK <strong className="text-[#EEEAE4]">{bank.payload.lastPrice.toLocaleString("en-IN")}</strong> <span className={bank.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>{formatPercentChange(bank.payload.changePercent)}</span></span>}
-              <span>VIX <strong className="text-[#B99C72]">{vix?.toFixed(2) ?? "—"}</strong></span>
+            <div className="hidden xl:flex shrink-0 items-center gap-3 whitespace-nowrap border-l border-[#2C2B28] pl-3 font-mono text-[12px]">
+              <span className="whitespace-nowrap">NIFTY <strong className="text-[#EEEAE4]">{nifty.payload.lastPrice.toLocaleString("en-IN")}</strong> <span className={nifty.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>{formatPercentChange(nifty.payload.changePercent)}</span></span>
+              {bank && <span className="whitespace-nowrap">BANK <strong className="text-[#EEEAE4]">{bank.payload.lastPrice.toLocaleString("en-IN")}</strong> <span className={bank.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>{formatPercentChange(bank.payload.changePercent)}</span></span>}
+              <span className="whitespace-nowrap">VIX <strong className="text-[#B99C72]">{vix?.toFixed(2) ?? "—"}</strong></span>
             </div>
           )}
         </div>
@@ -362,7 +362,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
         {/* Right Context Rail (320px resizable — Context & ATLAS Read / Pinned Watchlist / Wire & Notes) */}
         {rightPanelOpen && (
           <aside
-            className="flex w-full shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] lg:w-[var(--atlas-right-w)] lg:border-t-0 lg:border-l relative pb-14 lg:pb-0"
+            className="flex w-full shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] lg:w-[var(--atlas-right-w)] lg:border-t-0 lg:border-l relative pb-16"
             data-testid="evidence-drawer"
             aria-label="Context Rail"
           >

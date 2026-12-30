@@ -83,10 +83,10 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
         </div>
         <div className="bg-[#151515] p-2.5">
           <div className="text-[12px] text-[#8A8782]">BSE SENSEX Status</div>
-          <div className="mt-1 font-mono text-[13px] text-[#D4A857]">Index series pending BSE feed</div>
+          <div className="mt-1 font-mono text-[13px] text-[#D4A857]">Index pending BSE feed</div>
           <div className="text-[12px] text-[#8A8782]">BSE cash ISIN closes synced</div>
         </div>
-        <div className="bg-[#151515] p-2.5">
+        <div className="col-span-2 lg:col-span-1 bg-[#151515] p-2.5">
           <div className="text-[12px] text-[#8A8782]">Window Highs / Lows</div>
           <div className="mt-1 font-mono text-base">
             <span className="text-[#EEEAE4]">{intel.breadth.newHighs}H</span> / <span className="text-[#B8796A]">{intel.breadth.newLows}L</span>
@@ -102,7 +102,7 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
             <span className="font-medium text-[#EEEAE4]">Benchmark & Sector Indices</span>
             <span>EOD Close ({intel.asOfIst.slice(0, 10)})</span>
           </div>
-          <div className="max-h-64 overflow-y-auto">
+          <div className="max-h-72 overflow-y-auto">
             <table className="w-full font-mono text-[13px]">
               <tbody>
                 {intel.indices.map((idx) => (
@@ -126,7 +126,7 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
           </div>
           <div className="p-2">
             <AtlasEChart
-              height={240}
+              height={265}
               option={{
                 tooltip: { trigger: "axis" },
                 grid: { left: 120, right: 20, top: 10, bottom: 24 },
@@ -153,7 +153,7 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
             <div className="border-b border-[#2C2B28] px-3 py-2 text-[12px] font-medium text-[#B99C72]">{tbl.title}</div>
             <table className="w-full font-mono text-[13px]">
               <tbody>
-                {tbl.rows.slice(0, 6).map((r) => (
+                {tbl.rows.slice(0, 8).map((r) => (
                   <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
                     <td className="px-3 text-[#EEEAE4]">{r.symbol}</td>
                     <td className="px-2 text-right">{formatINR(r.close)}</td>

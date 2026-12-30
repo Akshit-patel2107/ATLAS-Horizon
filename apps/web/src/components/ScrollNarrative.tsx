@@ -232,7 +232,7 @@ export function ScrollNarrative() {
     const drawFrame = (ms: number) => {
       const t = still ? 0 : ms / 1000;
       // 1) Magnolia cross bloom
-      const cBloom = fitCanvas(bloomRef.current, 500);
+      const cBloom = fitCanvas(bloomRef.current, 420);
       if (cBloom) {
         const [g, w, H, r] = cBloom;
         const s = Math.min(w, H) / 640;
@@ -258,7 +258,7 @@ export function ScrollNarrative() {
       }
 
       // 2) Bayer 4x4 Ordered-Dithered Orb
-      const cOrb = fitCanvas(orbRef.current, 420);
+      const cOrb = fitCanvas(orbRef.current, 360);
       if (cOrb) {
         const [g, w, H, r] = cOrb;
         const p = still ? 1 : Math.max(0, Math.min(1, (window.innerHeight - r.top) / (window.innerHeight + H)));
@@ -289,7 +289,7 @@ export function ScrollNarrative() {
       }
 
       // 3) Reaching Figures + Flowing Contours Landscape
-      const cLand = fitCanvas(landRef.current, 420);
+      const cLand = fitCanvas(landRef.current, 310);
       if (cLand) {
         const [g, w, H, r] = cLand;
         const p = still ? 1 : Math.max(0, Math.min(1, (window.innerHeight - r.top) / (H * 0.95)));
@@ -298,24 +298,24 @@ export function ScrollNarrative() {
         for (let l = 0; l < 24; l++) {
           for (let k = 0; k < 360; k++) {
             const u = (k + ((l * 0.37) % 1)) / 360;
-            const y = 180 + l * 9.5 + Math.sin(u * 5 + l * 0.22 + t * 0.5 + p * 4) * (34 + m * 48) + Math.sin(u * 13 - t * 0.3) * 7 + u * u * l * 4;
+            const y = 115 + l * 8.2 + Math.sin(u * 5 + l * 0.22 + t * 0.5 + p * 4) * (28 + m * 38) + Math.sin(u * 13 - t * 0.3) * 6 + u * u * l * 3.2;
             g.globalAlpha = (l % 5 === 0 ? 0.78 : 0.26) * (1 - l / 30);
             g.fillRect(u * w + Math.sin(k * 7 + l) * 4, y + Math.sin(k * 13 + l * 3) * 4, 1.4, 1.4);
           }
         }
-        const s = 1.15;
+        const s = 1.05;
         for (const [x, y, ph] of fp) {
           g.globalAlpha = (x < 200 ? 0.4 : 0.9) * (0.6 + 0.4 * Math.sin(t * 2 + ph));
           g.fillRect(
-            w / 2 + (x - 200) * s + Math.sin(t + ph) * 1.1 + Math.cos(ph * 7) * m * 360 + (x < 200 ? -1 : 1) * m * 100,
-            y * s - 24 + Math.cos(t + ph) + Math.sin(ph * 9) * m * 180,
+            w / 2 + (x - 200) * s + Math.sin(t + ph) * 1.1 + Math.cos(ph * 7) * m * 320 + (x < 200 ? -1 : 1) * m * 90,
+            y * s - 56 + Math.cos(t + ph) + Math.sin(ph * 9) * m * 140,
             1.4,
             1.4
           );
         }
-        for (let k = 0; k < 100; k++) {
+        for (let k = 0; k < 90; k++) {
           g.globalAlpha = 0.5;
-          g.fillRect((k * 97.3) % w, (k * 53.7) % 170, 1.2, 1.2);
+          g.fillRect((k * 97.3) % w, (k * 53.7) % 120, 1.2, 1.2);
         }
         g.globalAlpha = 1;
       }
@@ -345,7 +345,7 @@ export function ScrollNarrative() {
 
       {/* Persistent Observatory Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-[#2C2B28] bg-[#0D0D0D]/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-4 sm:px-8">
+        <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between px-4 sm:px-8">
           <AtlasLogo variant="wordmark" size={18} />
           <nav aria-label="Primary Homepage Sections" className="hidden md:flex items-center gap-8 text-[14px] text-[#8A8782]">
             <a href="#cap" className="hover:text-[#EEEAE4]">Capabilities</a>
@@ -371,10 +371,10 @@ export function ScrollNarrative() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1280px] space-y-24 px-4 sm:px-8 py-12">
+      <main className="mx-auto max-w-[1280px] space-y-12 md:space-y-14 px-4 sm:px-8 py-5 md:py-7">
         {/* Scene 1: Magnolia Bloom + Observatory Hero */}
-        <section className="grid gap-8 lg:grid-cols-12 lg:items-center" data-testid="home-hero-section">
-          <div className="lg:col-span-6 space-y-6">
+        <section className="grid gap-6 lg:grid-cols-12 lg:items-center" data-testid="home-hero-section">
+          <div className="lg:col-span-6 space-y-4">
             <StatusBadge status="sample" label="SAMPLE ARTWORK & DEMO · TERMINAL USES REAL NSE/BSE EOD" />
             <h1 className="font-display text-5xl font-normal leading-[1.0] tracking-[-0.03em] text-[#EEEAE4] sm:text-7xl">
               Markets don&rsquo;t guess. <i className="italic text-[#B99C72]">Neither</i> should you.
@@ -404,7 +404,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 2: One Investigation, Start to Finish */}
-        <section id="cap" className="space-y-8">
+        <section id="cap" className="space-y-6">
           <h2 className="font-display text-4xl font-normal tracking-[-0.025em] text-[#EEEAE4] sm:text-5xl">
             One investigation, <i className="italic text-[#B99C72]">start to finish</i>
           </h2>
@@ -456,7 +456,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 3: Dithered Rotating Orb + Interactive Sector Explorer & Chart Preview */}
-        <section id="explorer" className="grid gap-10 border-t border-[#2C2B28] pt-16 lg:grid-cols-12 lg:items-center">
+        <section id="explorer" className="grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <canvas ref={orbRef} className="w-full" aria-hidden="true" />
           </div>
@@ -526,7 +526,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 4: Opportunity Radar Hairline Table + Risk Sizing Calculator */}
-        <section id="radar" className="grid gap-10 border-t border-[#2C2B28] pt-16 lg:grid-cols-12" data-testid="home-radar-demo">
+        <section id="radar" className="grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-start" data-testid="home-radar-demo">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-4xl font-normal tracking-[-0.025em] text-[#EEEAE4]">
@@ -595,7 +595,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 5: Flowing Horizon Particle Landscape & Two Figures */}
-        <section className="space-y-6 border-t border-[#2C2B28] pt-8">
+        <section className="space-y-4 border-t border-[#2C2B28] pt-6">
           <canvas ref={landRef} className="w-full" aria-hidden="true" />
           <div className="flex flex-wrap items-end justify-between gap-6">
             <h2 className="font-display text-4xl font-normal leading-none tracking-[-0.025em] text-[#EEEAE4] sm:text-6xl">
@@ -611,7 +611,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Sources & FAQ */}
-        <section id="faq" className="space-y-4 border-t border-[#2C2B28] pt-14">
+        <section id="faq" className="space-y-4 border-t border-[#2C2B28] pt-10">
           <h2 className="font-display text-3xl font-normal text-[#EEEAE4]">Frequently Asked Questions & Trust Architecture</h2>
           <div className="divide-y divide-[#2C2B28] border-y border-[#2C2B28]">
             {FAQS.map((item, idx) => (
@@ -631,7 +631,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Four-Column Observatory Footer */}
-        <footer className="grid gap-8 border-t border-[#2C2B28] pt-10 pb-8 text-[13px] text-[#8A8782] sm:grid-cols-2 lg:grid-cols-4">
+        <footer className="grid gap-8 border-t border-[#2C2B28] pt-8 pb-6 text-[13px] text-[#8A8782] sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="mb-3 font-medium text-[#EEEAE4]">Research</div>
             <ul className="space-y-1.5">

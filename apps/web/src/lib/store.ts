@@ -124,7 +124,7 @@ export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
       };
       const prevTop = s.trail[0];
       const deduped =
-        prevTop && prevTop.stage === step.stage && prevTop.subject === step.subject
+        prevTop && prevTop.stage === step.stage && (stage !== "company" || prevTop.subject === step.subject)
           ? s.trail
           : [step, ...s.trail].slice(0, 8);
       return { stage, subjects: nextSubjects, trail: deduped };
