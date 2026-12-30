@@ -23,7 +23,7 @@ from atlas_api.core.security import (
 from atlas_infra.database.models import BrokerCredential, Portfolio, RefreshTokenRecord, User
 from atlas_infra.database.session import get_db
 from atlas_infra.monitoring.audit import record_audit
-from atlas_providers.broker.adapters import fyers_adapter, upstox_adapter
+from atlas_providers.broker.adapters import fyers_adapter, groww_adapter, upstox_adapter
 from atlas_providers.broker.provider import SUPPORTED_PRIVATE_BROKERS
 
 router = APIRouter(prefix="/api/v1", tags=["auth-and-broker"])
@@ -265,6 +265,8 @@ async def sync_broker_holdings(cred_id: str, user: User = Depends(get_current_us
     token = decrypt_secret(row.encrypted_access_token)
     api_key = decrypt_secret(row.encrypted_api_key)
     try:
+        if row.broker_name == "groww":
+            return await groww_adapter.get_holdings(token)
         if row.broker_name == "upstox":
             return await upstox_adapter.get_holdings(token)
         if row.broker_name == "fyers":
@@ -272,6 +274,38 @@ async def sync_broker_holdings(cred_id: str, user: User = Depends(get_current_us
         return {"status": "needs_connection", "requiresReconnect": False, "detail": f"Live holdings sync not yet enabled for {row.broker_name}"}
     except Exception as exc:
         return {"status": "connection_error", "requiresReconnect": True, "detail": str(exc), "holdings": []}
+
+
+@router.get("/privacy/export")
+async def export_my_data(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """DPDP Act Data Portability export: returns all user records excluding hashed secrets & encrypted tokens."""
+    from atlas_infra.database.models import Holding, JournalEntry, Portfolio, PriceAlert, ResearchTrail, ThesisRecord, WatchlistItem
+    pfs = (await db.execute(select(Portfolio).where(Portfolio.user_id == user.id))).scalars().all()
+    hlds = (await db.execute(select(Holding).where(Holding.user_id == user.id))).scalars().all()
+    jrn = (await db.execute(select(JournalEntry).where(JournalEntry.user_id == user.id))).scalars().all()
+    ths = (await db.execute(select(ThesisRecord).where(ThesisRecord.user_id == user.id))).scalars().all()
+    wls = (await db.execute(select(WatchlistItem).where(WatchlistItem.user_id == user.id))).scalars().all()
+    alr = (await db.execute(select(PriceAlert).where(PriceAlert.user_id == user.id))).scalars().all()
+    trl = (await db.execute(select(ResearchTrail).where(ResearchTrail.user_id == user.id))).scalars().all()
+    return {
+        "exportedAt": datetime.now(timezone.utc).isoformat(),
+        "profile": {"id": user.id, "email": user.email, "fullName": user.full_name, "depthPreference": user.depth_preference},
+        "portfolios": [{"id": p.id, "name": p.name, "cashInr": p.cash_inr} for p in pfs],
+        "holdings": [{"instrumentId": h.instrument_id, "quantity": h.quantity, "averagePrice": h.average_price} for h in hlds],
+        "journalTrades": [{"instrumentId": j.instrument_id, "setupTag": j.setup_tag, "pnlInr": j.pnl_inr, "notes": j.thesis} for j in jrn],
+        "theses": [{"instrumentId": t.instrument_id, "title": t.title, "rationale": t.rationale, "status": t.status} for t in ths],
+        "watchlist": [{"instrumentId": w.instrument_id, "note": w.note} for w in wls],
+        "alerts": [{"instrumentId": a.instrument_id, "condition": a.condition, "targetPrice": a.target_price} for a in alr],
+        "trails": [{"id": tr.id, "title": tr.title} for tr in trl],
+    }
+
+
+@router.delete("/privacy/delete-account")
+async def delete_my_account(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """DPDP Act Right to Erasure: permanently removes user account and cascading child records."""
+    await db.delete(user)
+    await db.commit()
+    return {"deleted": True, "userId": user.id}
 
 
 @router.delete("/broker/credentials/{cred_id}")

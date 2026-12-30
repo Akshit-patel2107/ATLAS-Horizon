@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATLAS Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#07080D;--s:#11131B;--l:#252A38;--t:#F2EFE8;--m:#9A9FAE;--g:#D8B878;--u:#8FB4FF;--d:#E8786B;--a:#E6A447}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--t);font:14px/1.45 "Instrument Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-rows:48px minmax(0,1fr)}
+header{display:flex;align-items:center;gap:20px;padding:0 16px;border-bottom:1px solid var(--l)}
+header b{font:500 18px "Bodoni Moda",serif;letter-spacing:.3em}
+#src{color:var(--a);margin-left:auto;font-size:12px}
+label{border:1px solid var(--g);color:var(--g);padding:5px 12px;border-radius:3px;cursor:pointer}label:focus-within{outline:2px solid var(--t)}input{position:absolute;opacity:0;width:1px}
+main{display:grid;grid-template-columns:190px minmax(0,1fr) 310px;grid-template-rows:minmax(0,1fr);min-height:0}
+aside{overflow:auto;border-right:1px solid var(--l)}aside+section+aside{border:0;border-left:1px solid var(--l);padding:14px}
+#list button{display:flex;justify-content:space-between;width:100%;padding:8px 12px;background:none;border:0;border-bottom:1px solid var(--l);color:var(--t);font:inherit;cursor:pointer}
+#list button[aria-current=true]{background:var(--s);box-shadow:inset 2px 0 var(--g)}
+section{display:grid;grid-template-rows:auto minmax(0,1fr) 140px;min-height:0;min-width:0}
+#head{padding:8px 14px;display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--l)}#head strong{font-size:20px}
+#chart,#rsi{min-height:0;overflow:hidden}#rsi{border-top:1px solid var(--l)}.u{color:var(--u)}.d{color:var(--d)}
+h2{font:500 18px "Bodoni Moda",serif;margin-bottom:8px}h3{font-size:14px;margin:18px 0 6px;color:var(--g)}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px}dt{color:var(--m)}p{color:var(--m);font-size:12px;margin-top:8px}
+@media(max-width:900px){body{display:block}header{height:48px}main{display:block}section{height:620px}#list{display:flex}}
+</style></head><body>
+<header><b>ATLAS</b><label>Load price CSV<input id="file" type="file" accept=".csv" multiple></label><span id="src" role="status"></span></header>
+<main><aside id="list"></aside>
+<section><div id="head"></div><div id="chart"></div><div id="rsi" aria-label="RSI 14"></div></section>
+<aside><h2>ATLAS read</h2><div id="read"></div></aside></main>
+<script>
+const $=id=>document.getElementById(id),f=v=>v.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2});
+const books={};let cur;
+function sample(seed,p){const r=()=>(seed=seed*16807%2147483647)/2147483647,a=[],t=new Date('2024-01-01');let tr=0;
+ while(a.length<600){t.setDate(t.getDate()+1);if(t.getDay()%6==0)continue;if(r()<.04)tr=(r()-.5)*.006;const o=p*(1+(r()-.5)*.006),c=o*(1+tr+(r()+r()+r()-1.5)*.014);
+ a.push({time:t.toISOString().slice(0,10),open:o,close:c,high:Math.max(o,c)*(1+r()*.008),low:Math.min(o,c)*(1-r()*.008),value:Math.round(2e5+r()*8e5+Math.abs(c-o)/o*3e7)});p=c}return a}
+[['Sample A',11,2400],['Sample B',29,860],['Sample C',47,1520],['Sample D',83,310]].forEach(([n,s,p])=>books[n]={bars:sample(s,p),real:false});
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,b)=>s+b.close,0)/n);
+function rsi(a,n=14){let g=0,l=0;return a.map((b,i)=>{if(!i)return null;const d=b.close-a[i-1].close,up=Math.max(d,0),dn=Math.max(-d,0);
+ if(i<=n){g+=up/n;l+=dn/n}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n}return i<n?null:l?100-100/(1+g/l):g?100:50})}
+const opt={autoSize:true,layout:{background:{color:'#07080D'},textColor:'#9A9FAE',fontFamily:'Instrument Sans'},grid:{vertLines:{color:'#151822'},horzLines:{color:'#151822'}},rightPriceScale:{borderColor:'#252A38',minimumWidth:76},timeScale:{borderColor:'#252A38'},crosshair:{mode:0}};
+const C=LightweightCharts.createChart($('chart'),opt),R=LightweightCharts.createChart($('rsi'),opt);
+const K=C.addCandlestickSeries({upColor:'#07080D',borderUpColor:'#8FB4FF',wickUpColor:'#8FB4FF',downColor:'#E8786B',borderDownColor:'#E8786B',wickDownColor:'#E8786B'});
+const V=C.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
+C.priceScale('v').applyOptions({scaleMargins:{top:.8,bottom:0}});K.priceScale().applyOptions({scaleMargins:{top:.08,bottom:.23}});
+const line=(ch,color)=>ch.addLineSeries({color,lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+const S20=line(C,'#D8B878'),S50=line(C,'#B5A0E8'),RS=line(R,'#F2EFE8');
+let busy;[[C,R],[R,C]].forEach(([x,y])=>x.timeScale().subscribeVisibleLogicalRangeChange(q=>{if(q&&!busy){busy=1;y.timeScale().setVisibleLogicalRange(q);busy=0}}));
+function legend(i){const a=books[cur].bars,b=a[i],ch=i?(b.close/a[i-1].close-1)*100:0;
+ $('head').innerHTML=`<strong></strong><span>O ${f(b.open)}</span><span>H ${f(b.high)}</span><span>L ${f(b.low)}</span><span>C ${f(b.close)}</span><span class="${ch<0?'d':'u'}">${ch<0?'▼':'▲'} ${f(Math.abs(ch))}%</span><span>${b.time}, daily</span><span style="color:#D8B878">SMA 20</span><span style="color:#B5A0E8">SMA 50</span><span>RSI 14 below</span>`;$('head').firstChild.textContent=cur}
+C.subscribeCrosshairMove(e=>{const i=books[cur].bars.findIndex(b=>b.time===e.time);legend(i<0?books[cur].bars.length-1:i)});
+function read(a,m,r){const n=a.length-1,band=v=>v<40?0:v>60?2:1;
+ if(n<80)return'<p>Load at least 80 daily bars for an analysis.</p>';
+ const up=i=>a[i].close>m[i],now=a[n].close,same=[],all=[];
+ for(let i=49;i<=n-5;i++){const x=(a[i+5].close/a[i].close-1)*100;all.push(x);if(up(i)==up(n)&&band(r[i])==band(r[n]))same.push(x)}
+ const q=(s,k)=>s[Math.floor((s.length-1)*k)],share=s=>Math.round(s.filter(x=>x>0).length/s.length*100);same.sort((x,y)=>x-y);
+ const tr=a.slice(-14).reduce((s,b,j)=>{const p=a[n-14+j].close;return s+Math.max(b.high-b.low,Math.abs(b.high-p),Math.abs(b.low-p))},0)/14;
+ const prev=a.slice(-21,-1),av=prev.reduce((s,b)=>s+b.value,0)/20;
+ const dl=o=>'<dl>'+o.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')+'</dl>';
+ return dl([['Trend',up(n)?'Above SMA 50':'At or below SMA 50'],['RSI 14',f(r[n])],['Average range, 14 days',f(tr/now*100)+'%'],['Volume vs 20-day average',av?f(a[n].value/av)+'×':'Not available'],['20-day high',f(Math.max(...prev.map(b=>b.high)))],['20-day low',f(Math.min(...prev.map(b=>b.low)))]])
+ +'<h3>What followed similar days</h3>'+(same.length<20?`<p>Only ${same.length} similar days. Too few to estimate.</p>`:dl([['Similar days found',same.length],['Higher 5 days later',share(same)+'%'],['All days, for comparison',share(all)+'%'],['Middle outcome',f(q(same,.5))+'%'],['8 in 10 fell between',f(q(same,.1))+'% and '+f(q(same,.9))+'%']]))
+ +'<p>Similar means the same side of SMA 50 and the same RSI band (under 40, 40 to 60, over 60). Days overlap, so the evidence is weaker than the count suggests. This is past frequency, not a forecast or advice.</p>'}
+function show(name){cur=name;const {bars:a,real}=books[name],m=sma(a,50),r=rsi(a),pts=v=>a.map((b,i)=>v[i]==null?{time:b.time}:{time:b.time,value:v[i]});
+ K.setData(a);V.setData(a.map(b=>({time:b.time,value:b.value,color:b.close>=b.open?'#8FB4FF55':'#E8786B55'})));S20.setData(pts(sma(a,20)));S50.setData(pts(m));RS.setData(pts(r));
+ C.timeScale().setVisibleLogicalRange({from:a.length-140,to:a.length+4});legend(a.length-1);$('read').innerHTML=read(a,m,r);
+ $('src').textContent=real?'From your file, end of day, not live':'Sample data, not real prices';
+ $('list').replaceChildren(...Object.entries(books).map(([n,{bars:x}])=>{const e=document.createElement('button'),c=(x.at(-1).close/(x.at(-2)||x[0]).close-1)*100,s=document.createElement('span'),v=document.createElement('span');
+  s.textContent=n;v.textContent=(c<0?'−':'+')+f(Math.abs(c))+'%';v.className=c<0?'d':'u';e.append(s,v);e.setAttribute('aria-current',n==cur);e.onclick=()=>show(n);return e}))}
+function parse(text){const rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(l=>(l.match(/("[^"]*"|[^,]*)(,|$)/g)||[]).map(x=>x.replace(/,$/,'').replace(/"/g,'').trim()));
+ const h=rows.shift().map(x=>x.toLowerCase()),col=k=>{let i=h.indexOf(k);return i<0?h.findIndex(x=>x.startsWith(k)):i},ix=['date','open','high','low','close','volume'].map(col);
+ if(ix.slice(0,5).includes(-1))throw'needs Date, Open, High, Low and Close columns';
+ const mon='janfebmaraprmayjunjulaugsepoctnovdec',p=v=>String(v).padStart(2,'0');
+ const date=s=>{let m;if(m=s.match(/^(\d{4})-(\d\d)-(\d\d)/))return m.slice(1).join('-');if(m=s.match(/^(\d{1,2})[- /](\w+)[- /](\d{4})/)){const k=isNaN(m[2])?mon.indexOf(m[2].slice(0,3).toLowerCase())/3+1:+m[2];return`${m[3]}-${p(k)}-${p(m[1])}`}};
+ const out=new Map;for(const x of rows){const time=date(x[ix[0]]||''),[open,high,low,close]=ix.slice(1,5).map(i=>parseFloat((x[i]||'').replace(/,/g,'')));
+  if(time&&low>0&&high>=Math.max(open,close)&&low<=Math.min(open,close))out.set(time,{time,open,high,low,close,value:parseFloat((x[ix[5]]||'0').replace(/,/g,''))||0})}
+ if(out.size<2)throw'has no valid price rows';return[...out.values()].sort((x,y)=>x.time.localeCompare(y.time))}
+$('file').onchange=async e=>{let last,err;for(const file of e.target.files){try{const n=file.name.replace(/\.csv$/i,'');const bars=parse(await file.text());
+ for(const k in books)if(!books[k].real)delete books[k];books[n]={bars,real:true};last=n}catch(x){err=file.name+' '+x}}
+ if(last)show(last);if(err)$('src').textContent=err;e.target.value=''};
+show('Sample A');
+</script></body></html>

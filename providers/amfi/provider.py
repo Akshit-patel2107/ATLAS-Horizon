@@ -1,28 +1,55 @@
 from datetime import datetime, timezone
+from pathlib import Path
+import time
 import httpx
+
+CACHE_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "amfi_nav_all.txt"
+CACHE_TTL_SEC = 3600
 
 
 async def fetch_amfi_navs(query: str = "", limit: int = 50) -> dict:
     """
     Official AMFI Daily Mutual Fund NAV feed (https://www.amfiindia.com/spages/NAVAll.txt).
-    Returns ISIN-linked NAVs with explicit source and date.
+    Caches locally on disk for 1 hour so slow AMFI responses still serve dated records
+    explicitly labelled with navDate and stale/cached metadata.
     """
-    url = "https://www.amfiindia.com/spages/NAVAll.txt"
-    try:
-        async with httpx.AsyncClient(timeout=12.0, headers={"User-Agent": "ATLAS-Horizon/1.0"}) as client:
-            resp = await client.get(url)
-            resp.raise_for_status()
-            lines = resp.text.splitlines()
-    except Exception as exc:
+    url = "https://portal.amfiindia.com/spages/NAVAll.txt"
+    text_data = ""
+    from_cache = False
+    net_err = ""
+
+    now_ts = time.time()
+    if CACHE_PATH.exists() and (now_ts - CACHE_PATH.stat().st_mtime) < CACHE_TTL_SEC:
+        text_data = CACHE_PATH.read_text(encoding="utf-8", errors="ignore")
+        from_cache = True
+    else:
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers={"User-Agent": "ATLAS-Horizon/1.0"}) as client:
+                resp = await client.get(url)
+                resp.raise_for_status()
+                text_data = resp.text
+                if len(text_data) > 5000:
+                    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+                    CACHE_PATH.write_text(text_data, encoding="utf-8")
+        except Exception as exc:
+            net_err = str(exc)
+            if CACHE_PATH.exists():
+                text_data = CACHE_PATH.read_text(encoding="utf-8", errors="ignore")
+                from_cache = True
+
+    if not text_data:
         return {
             "status": "unavailable",
+            "dataType": "UNAVAILABLE",
             "source": "AMFI India (NAVAll.txt)",
             "as_of": None,
-            "fetched_at": datetime.now(timezone.utc).isoformat(),
-            "error": str(exc),
+            "fetchedAt": datetime.now(timezone.utc).isoformat(),
+            "error": net_err or "AMFI feed unavailable and no local cache exists.",
+            "count": 0,
             "schemes": [],
         }
 
+    lines = text_data.splitlines()
     q = query.strip().upper()
     schemes = []
     amc = ""
@@ -61,8 +88,12 @@ async def fetch_amfi_navs(query: str = "", limit: int = 50) -> dict:
 
     return {
         "status": "eod",
+        "dataType": "EOD",
+        "cached": from_cache,
+        "staleNote": f"Served from local cache (upstream error: {net_err})" if (from_cache and net_err) else None,
         "source": "AMFI India Official Daily NAV (NAVAll.txt)",
         "as_of": schemes[0]["navDate"] if schemes else None,
-        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "fetchedAt": datetime.now(timezone.utc).isoformat(),
+        "count": len(schemes),
         "schemes": schemes,
     }

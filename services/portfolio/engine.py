@@ -123,6 +123,12 @@ def compute_portfolio_metrics(
 
     portfolio_return_pct = ((total_market_val - total_invested) / total_invested) * 100.0 if total_invested > 0 else 0.0
 
+    stress_scenarios = [
+        {"name": "Nifty −10% Correction", "shockPct": -10.0, "impactInr": round(-0.10 * total_market_val, 2)},
+        {"name": "Nifty −20% Bear Drawdown", "shockPct": -20.0, "impactInr": round(-0.20 * total_market_val, 2)},
+        {"name": "Top Sector −15% Shock", "shockPct": -15.0, "impactInr": round(-0.15 * (sector_exposure[0]["marketValue"] if sector_exposure else 0.0), 2)},
+    ]
+
     return {
         "cashInr": round(cash_inr, 2),
         "investedValue": round(total_invested, 2),
@@ -137,5 +143,97 @@ def compute_portfolio_metrics(
         "concentrationHhi": round(hhi, 4),
         "concentrationLabel": "HIGH" if hhi > 0.25 else ("MODERATE" if hhi > 0.15 else "DIVERSIFIED"),
         "sectorExposure": sector_exposure,
+        "stressScenarios": stress_scenarios,
         "holdings": enriched,
+    }
+
+
+def compute_before_entry_risk(
+    *,
+    capital_inr: float,
+    risk_pct: float,
+    entry_price: float,
+    stop_loss_price: float,
+    target_price: Optional[float] = None,
+    segment: str = "EQUITY_DELIVERY",
+) -> dict:
+    """
+    Risk Before Entry (Section 2.7):
+    Computes exact shares, rupee risk, statutory transaction charges, capital concentration %,
+    and reward/risk ratio from user-entered numbers only (Zero live exchange dependency).
+    """
+    risk_per_share = abs(entry_price - stop_loss_price)
+    if risk_per_share <= 0:
+        raise ValueError("Entry price and stop-loss price must differ.")
+    max_risk_inr = capital_inr * (risk_pct / 100.0)
+    qty = max(1, int(max_risk_inr // risk_per_share))
+    gross_value = qty * entry_price
+    concentration_pct = (gross_value / capital_inr) * 100.0
+    # Approximate Indian statutory cost (Delivery ~24 bps round-trip; Intraday ~6 bps round-trip)
+    bps = 24.0 if segment == "EQUITY_DELIVERY" else 6.0
+    est_costs = round(gross_value * (bps / 10_000.0), 2)
+    actual_risk_inr = round(qty * risk_per_share + est_costs, 2)
+    rr_ratio = None
+    if target_price is not None and target_price > 0:
+        reward = abs(target_price - entry_price)
+        rr_ratio = round(reward / risk_per_share, 2)
+    return {
+        "recommendedQuantity": qty,
+        "grossPositionInr": round(gross_value, 2),
+        "concentrationPct": round(concentration_pct, 2),
+        "rupeesAtRiskInr": actual_risk_inr,
+        "estimatedStatutoryCostsInr": est_costs,
+        "riskPerShareInr": round(risk_per_share, 2),
+        "rewardToRiskRatio": rr_ratio,
+        "concentrationWarning": "HIGH CONCENTRATION (>25% capital in single position)" if concentration_pct > 25.0 else None,
+    }
+
+
+def compute_trading_mirror(trades: list[dict]) -> dict:
+    """
+    Trading Mirror (Section 2.6 & Section 6 Journal):
+    Summarizes closed and open trades by setup, weekday, holding period, and mistake tags.
+    """
+    by_setup: dict[str, dict] = defaultdict(lambda: {"trades": 0, "wins": 0, "pnl": 0.0})
+    by_weekday: dict[str, dict] = defaultdict(lambda: {"trades": 0, "wins": 0, "pnl": 0.0})
+    by_holding: dict[str, dict] = defaultdict(lambda: {"trades": 0, "wins": 0, "pnl": 0.0})
+    mistakes: dict[str, dict] = defaultdict(lambda: {"count": 0, "pnl": 0.0})
+
+    closed = [t for t in trades if float(t.get("exitPrice") or 0) > 0]
+    total_pnl = 0.0
+    wins = 0
+    for t in closed:
+        pnl = float(t.get("pnlInr") or 0.0)
+        total_pnl += pnl
+        w = 1 if pnl > 0 else 0
+        wins += w
+        setup = t.get("setupTag") or "Unlabelled"
+        by_setup[setup]["trades"] += 1
+        by_setup[setup]["wins"] += w
+        by_setup[setup]["pnl"] = round(by_setup[setup]["pnl"] + pnl, 2)
+
+        wk = t.get("weekday") or "Unknown"
+        by_weekday[wk]["trades"] += 1
+        by_weekday[wk]["wins"] += w
+        by_weekday[wk]["pnl"] = round(by_weekday[wk]["pnl"] + pnl, 2)
+
+        hd = int(t.get("holdingDays") or 0)
+        bucket = "Intraday (0d)" if hd == 0 else ("Swing (1-5d)" if hd <= 5 else "Positional (>5d)")
+        by_holding[bucket]["trades"] += 1
+        by_holding[bucket]["wins"] += w
+        by_holding[bucket]["pnl"] = round(by_holding[bucket]["pnl"] + pnl, 2)
+
+        for m in t.get("mistakeTags") or []:
+            mistakes[m]["count"] += 1
+            mistakes[m]["pnl"] = round(mistakes[m]["pnl"] + pnl, 2)
+
+    return {
+        "totalTrades": len(trades),
+        "closedTrades": len(closed),
+        "winRatePct": round((wins / len(closed)) * 100.0, 2) if closed else None,
+        "totalRealisedPnlInr": round(total_pnl, 2),
+        "bySetup": [{"setup": k, **v} for k, v in by_setup.items()],
+        "byWeekday": [{"weekday": k, **v} for k, v in by_weekday.items()],
+        "byHoldingPeriod": [{"bucket": k, **v} for k, v in by_holding.items()],
+        "repeatedMistakes": [{"mistake": k, **v} for k, v in sorted(mistakes.items(), key=lambda x: x[1]["count"], reverse=True)],
     }

@@ -238,9 +238,28 @@ class BhavcopyEODProvider(MarketDataProvider):
             by_k[float(k)][ot] = {"close": float(cl), "oi": int(oi), "oi_change": int(oic), "volume": int(vol)}
 
         strikes_sorted = sorted(by_k.keys())
-        # Center around ATM (±8 strikes)
+        # Compute real days to expiry from trad_dt -> target_exp
+        try:
+            d_tr = datetime.strptime(trad_dt, "%Y-%m-%d").date()
+            d_exp = datetime.strptime(target_exp, "%Y-%m-%d").date()
+            dte_days = max(1, (d_exp - d_tr).days)
+        except ValueError:
+            dte_days = 7
+        t_years = dte_days / 365.0
+
         atm_idx = min(range(len(strikes_sorted)), key=lambda i: abs(strikes_sorted[i] - spot)) if strikes_sorted else 0
         window = strikes_sorted[max(0, atm_idx - 8) : atm_idx + 9]
+
+        # Estimate implied synthetic forward at ATM via Put-Call Parity: F = K + (C - P) * exp(r*T)
+        # Prevents discounted futures vs cash spot mismatch from forcing deep ITM calls to 50% solver clamp
+        forward_spot = spot
+        if strikes_sorted:
+            k_atm = strikes_sorted[atm_idx]
+            c_atm = by_k[k_atm].get("CE", {}).get("close", 0.0)
+            p_atm = by_k[k_atm].get("PE", {}).get("close", 0.0)
+            if c_atm > 0 and p_atm > 0:
+                import math
+                forward_spot = k_atm + (c_atm - p_atm) * math.exp(0.065 * t_years)
 
         strikes_out = []
         tot_c_oi = tot_p_oi = tot_c_vol = tot_p_vol = 0
@@ -249,22 +268,27 @@ class BhavcopyEODProvider(MarketDataProvider):
             pe = by_k[k].get("PE", {"close": 0.0, "oi": 0, "oi_change": 0, "volume": 0})
             c_iv = implied_volatility(
                 market_price=ce["close"],
-                spot=max(spot, 1.0),
+                spot=max(forward_spot, 1.0),
                 strike=k,
-                time_years=7 / 365,
+                time_years=t_years,
                 rate=0.065,
                 option_type="CE",
             ) if ce["close"] > 0 else None
             p_iv = implied_volatility(
                 market_price=pe["close"],
-                spot=max(spot, 1.0),
+                spot=max(forward_spot, 1.0),
                 strike=k,
-                time_years=7 / 365,
+                time_years=t_years,
                 rate=0.065,
                 option_type="PE",
             ) if pe["close"] > 0 else None
-            c_bs = black_scholes(spot=max(spot, 1.0), strike=k, time_years=7/365, rate=0.065, vol=c_iv or 0.135, option_type="CE")
-            p_bs = black_scholes(spot=max(spot, 1.0), strike=k, time_years=7/365, rate=0.065, vol=p_iv or 0.135, option_type="PE")
+            # Reject solver boundary artefacts (>= 0.499 when extrinsic <= 0) as None
+            if c_iv is not None and c_iv >= 0.499:
+                c_iv = None
+            if p_iv is not None and p_iv >= 0.499:
+                p_iv = None
+            c_bs = black_scholes(spot=max(forward_spot, 1.0), strike=k, time_years=t_years, rate=0.065, vol=c_iv or 0.135, option_type="CE")
+            p_bs = black_scholes(spot=max(forward_spot, 1.0), strike=k, time_years=t_years, rate=0.065, vol=p_iv or 0.135, option_type="PE")
             tot_c_oi += ce["oi"]
             tot_p_oi += pe["oi"]
             tot_c_vol += ce["volume"]
@@ -288,9 +312,10 @@ class BhavcopyEODProvider(MarketDataProvider):
         return {
             "underlying": sym,
             "spotPrice": round(spot, 2),
+            "forwardPrice": round(forward_spot, 2),
             "expiry": target_exp,
             "availableExpiries": expiries,
-            "daysToExpiry": 7,
+            "daysToExpiry": dte_days,
             "riskFreeRate": 0.065,
             "dataType": "EOD",
             "freshness": compute_freshness(self._is_stale()),

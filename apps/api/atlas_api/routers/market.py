@@ -68,7 +68,7 @@ async def list_peers(instrument_id: str):
 
 
 @router.get("/universe")
-async def market_universe(segment: Optional[str] = None, limit: int = Query(default=120, ge=10, le=500)):
+async def market_universe(segment: Optional[str] = None, limit: int = Query(default=250, ge=10, le=1500)):
     _check_public_mode()
     con = bhavcopy_pipeline._connect()
     try:

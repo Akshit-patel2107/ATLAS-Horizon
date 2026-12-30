@@ -2,12 +2,13 @@ import csv
 import io
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas_api.core.security import enforce_csv_upload_bounds, get_current_user
+from atlas_api.core.config import get_settings
+from atlas_api.core.security import decode_token, enforce_csv_upload_bounds, get_current_user
 from atlas_infra.database.models import Holding, JournalEntry, PaperOrder, Portfolio, PriceAlert, User, WatchlistItem
 from atlas_infra.database.session import get_db
 from atlas_infra.monitoring.audit import record_audit
@@ -56,7 +57,30 @@ class PaperOrderReq(BaseModel):
     strategyTag: str = "Discretionary"
 
 
-async def _get_or_create_portfolio(user: User, db: AsyncSession, portfolio_id: Optional[str] = None) -> Portfolio:
+class GuestUser:
+    def __init__(self, uid: str):
+        self.id = uid
+
+
+async def _resolve_portfolio_actor(
+    authorization: Optional[str] = Header(default=None),
+    x_guest_id: Optional[str] = Header(default="guest-local"),
+    db: AsyncSession = Depends(get_db),
+):
+    if authorization and authorization.lower().startswith("bearer "):
+        tok = authorization.split(" ", 1)[1].strip()
+        payload = decode_token(tok)
+        uid = payload.get("sub")
+        if uid:
+            res = await db.execute(select(User).where(User.id == uid))
+            u = res.scalar_one_or_none()
+            if u:
+                return u
+        raise HTTPException(status_code=401, detail="Invalid authentication token")
+    return GuestUser(f"guest:{(x_guest_id or 'local')[:32]}")
+
+
+async def _get_or_create_portfolio(user, db: AsyncSession, portfolio_id: Optional[str] = None) -> Portfolio:
     if portfolio_id:
         res = await db.execute(select(Portfolio).where(Portfolio.id == portfolio_id, Portfolio.user_id == user.id))
         pf = res.scalar_one_or_none()
@@ -73,7 +97,7 @@ async def _get_or_create_portfolio(user: User, db: AsyncSession, portfolio_id: O
 
 
 @router.get("/portfolios")
-async def list_portfolios(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def list_portfolios(user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
     await _get_or_create_portfolio(user, db)
     res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id).order_by(Portfolio.created_at.asc()))
     return [
@@ -83,7 +107,7 @@ async def list_portfolios(user: User = Depends(get_current_user), db: AsyncSessi
 
 
 @router.post("/portfolio/create", status_code=201)
-async def create_portfolio(req: PortfolioCreateReq, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def create_portfolio(req: PortfolioCreateReq, user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
     pf = Portfolio(user_id=user.id, name=req.name.strip(), cash_inr=req.cashInr)
     db.add(pf)
     await db.commit()
@@ -91,7 +115,7 @@ async def create_portfolio(req: PortfolioCreateReq, user: User = Depends(get_cur
 
 
 @router.get("/portfolio")
-async def get_portfolio(portfolio_id: Optional[str] = None, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_portfolio(portfolio_id: Optional[str] = None, user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
     pf = await _get_or_create_portfolio(user, db, portfolio_id=portfolio_id)
     res = await db.execute(select(Holding).where(Holding.portfolio_id == pf.id, Holding.user_id == user.id))
     rows = res.scalars().all()
@@ -139,7 +163,7 @@ async def get_portfolio(portfolio_id: Optional[str] = None, user: User = Depends
 
 
 @router.post("/portfolio/holdings", status_code=201)
-async def add_holding(req: HoldingReq, request: Request, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def add_holding(req: HoldingReq, request: Request, user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
@@ -160,7 +184,7 @@ async def add_holding(req: HoldingReq, request: Request, user: User = Depends(ge
 
 
 @router.delete("/portfolio/holdings/{holding_id}")
-async def delete_holding(holding_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def delete_holding(holding_id: str, user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(Holding).where(Holding.id == holding_id, Holding.user_id == user.id))
     h = res.scalar_one_or_none()
     if not h:
@@ -177,7 +201,7 @@ async def import_portfolio_csv(
     symbol_col: Optional[str] = None,
     qty_col: Optional[str] = None,
     price_col: Optional[str] = None,
-    user: User = Depends(get_current_user),
+    user = Depends(_resolve_portfolio_actor),
     db: AsyncSession = Depends(get_db),
 ):
     raw = await file.read()
@@ -251,7 +275,9 @@ async def position_size(req: PositionSizeReq):
 
 
 @router.post("/paper/orders", status_code=201)
-async def place_paper_order(req: PaperOrderReq, request: Request, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def place_paper_order(req: PaperOrderReq, request: Request, user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
+    if get_settings().public_mode:
+        raise HTTPException(status_code=403, detail="Paper trading / virtual simulation using exchange prices is disabled in PUBLIC mode.")
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
@@ -295,7 +321,9 @@ async def place_paper_order(req: PaperOrderReq, request: Request, user: User = D
 
 
 @router.get("/paper/orders")
-async def list_paper_orders(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def list_paper_orders(user = Depends(_resolve_portfolio_actor), db: AsyncSession = Depends(get_db)):
+    if get_settings().public_mode:
+        raise HTTPException(status_code=403, detail="Paper trading is disabled in PUBLIC mode.")
     res = await db.execute(select(PaperOrder).where(PaperOrder.user_id == user.id).order_by(PaperOrder.created_at.desc()))
     return [
         {

@@ -62,15 +62,15 @@ export function StatusBadge({ status, label: customLabel, stale = false, source,
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: "6px",
-        padding: "2px 10px",
-        borderRadius: "999px",
+        gap: "5px",
+        padding: "1px 7px",
+        borderRadius: "2px",
         border: `1px solid ${stale ? "#E6A447" : "#252A38"}`,
         backgroundColor: "#11131B",
         color: "#F2EFE8",
         fontSize: "12px",
         fontWeight: 500,
-        letterSpacing: "0.06em",
+        letterSpacing: "0.04em",
       }}
     >
       <span aria-hidden="true" style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: color }} />

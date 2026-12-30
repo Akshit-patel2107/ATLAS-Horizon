@@ -27,15 +27,15 @@ export function InstrumentButton({
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-full cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-[3px] cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${className}`}
       style={{
         backgroundColor: palette.bg,
         color: palette.fg,
         border: `1px solid ${palette.border}`,
-        padding: size === "sm" ? "4px 12px" : "8px 16px",
-        fontSize: size === "sm" ? "12px" : "13px",
+        padding: size === "sm" ? "3px 10px" : "5px 12px",
+        fontSize: "13px",
         fontWeight: 500,
-        transitionDuration: "180ms",
+        transitionDuration: "150ms",
         ...style,
       }}
       {...rest}
@@ -177,7 +177,7 @@ export function LensSwitcher<T extends string>({
             disabled={l.disabled}
             aria-selected={isSelected}
             onClick={() => onChange(l.id)}
-            className="px-3.5 py-1.5 rounded-full text-xs cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+            className="px-3 py-1 rounded-[3px] text-[13px] cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
             style={{
               backgroundColor: isSelected ? "rgba(216, 184, 120, 0.14)" : "transparent",
               color: isSelected ? "#D8B878" : "#9A9FAE",

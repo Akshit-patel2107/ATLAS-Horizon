@@ -5,6 +5,7 @@ from typing import Any, Literal, Optional
 from atlas_api.core.config import get_settings
 from atlas_providers.base.registry import provider_registry
 from atlas_services.ai.gateway import model_gateway
+from atlas_services.ai.gemini_gateway import gemini_gateway
 from atlas_services.ai.rag import rag_engine
 from atlas_services.analytics.market_intel import compute_market_intelligence
 from atlas_services.fundamentals.engine import get_company_fundamentals_status
@@ -156,32 +157,6 @@ class ATLASOrchestrator:
         unknown_sym = detect_unknown_ticker_query(query)
         retrieval_ts = datetime.now(timezone.utc).isoformat()
 
-        if settings.public_mode and (provider_name or settings.primary_provider).lower() != "synthetic":
-            return {
-                "query": query,
-                "language": lang,
-                "domain": "PUBLIC_MODE_LOCK",
-                "modelGateway": {"provider": "deterministic-tools-only", "model": "none", "llmAvailable": False, "note": "Public Mode active"},
-                "agentsInvoked": [],
-                "toolCalls": [],
-                "structuredReport": {
-                    "facts": ["Public Mode is enabled; exchange market data is hidden until a commercial licence is held."],
-                    "interpretation": [],
-                    "conflictingEvidence": [],
-                    "missingData": ["Switch to Personal Mode or Synthetic sample data to inspect market tools."],
-                    "risks": [labels["risk_note"]],
-                    "sourcesWithDates": [],
-                    "confidence": "LOW (Public Mode active)",
-                },
-                "blocks": [{"claimType": "FACT", "text": "Public Mode active: exchange prices are hidden.", "dataStatus": "UNAVAILABLE"}],
-                "citations": [],
-                "unmatchedNumbersCheck": {"passed": True, "unmatched": []},
-                "recommendedCanvasIntent": None,
-            }
-
-        provider = provider_registry.get(provider_name)
-        tool_calls: list[dict[str, Any]] = []
-        blocks: list[dict[str, Any]] = []
         citations: list[dict[str, str]] = []
         facts: list[str] = []
         interpretations: list[str] = []
@@ -189,12 +164,6 @@ class ATLASOrchestrator:
         missing_data: list[str] = []
         risks: list[str] = [labels["risk_note"]]
         recommended_intent: Optional[dict[str, str]] = None
-
-        # Advisory / Guarantee refusal check
-        q_low = query.lower()
-        if any(w in q_low for w in ("guaranteed return", "guarantee", "sure shot", "target price", "should i buy", "should i sell")):
-            conflicts.append("Request asks for a buy/sell recommendation, price target, or guaranteed return.")
-            facts.append("ATLAS Horizon is a strictly read-only research environment and cannot issue personalized buy/sell instructions, price targets, or guaranteed return promises.")
 
         # Step 1: Retrieve static knowledge (Layer A) & sanitize against prompt injection
         rag_hits = []
@@ -211,6 +180,43 @@ class ATLASOrchestrator:
             for ch in rag_engine.retrieve(query, top_k=2):
                 citations.append({"title": ch.title, "layer": "STATIC_KNOWLEDGE", "source": ch.source})
                 rag_hits.append({"title": ch.title, "text": sanitize_untrusted_text(ch.text), "source": ch.source})
+
+        if settings.public_mode and (provider_name or settings.primary_provider).lower() != "synthetic":
+            rag_interps = [
+                f"{r['title']}: {sanitize_untrusted_text(r['text'])[:260]}" for r in rag_hits
+            ] if rag_hits else ["No permitted knowledge-base excerpts matched directly."]
+            return {
+                "query": query,
+                "language": lang,
+                "domain": "PUBLIC_MODE_KNOWLEDGE_ONLY",
+                "modelMode": "DETERMINISTIC_TOOLS_ONLY",
+                "modelGateway": {"provider": "deterministic-tools-only", "model": "none", "llmAvailable": False, "note": "Public Mode active"},
+                "agentsInvoked": ["ResearchAnalyst"],
+                "toolCalls": [],
+                "structuredReport": {
+                    "facts": ["Public Mode is enabled; live/historical exchange prices and price predictions are hidden until a licence is held."],
+                    "interpretation": rag_interps,
+                    "conflictingEvidence": [],
+                    "missingData": ["Switch to Personal Mode or upload your own CSV/filings to analyse security prices."],
+                    "risks": [labels["risk_note"]],
+                    "sourcesWithDates": [{"source": c["source"], "as_of": retrieval_ts} for c in citations],
+                    "confidence": "PARTIAL (Public Mode Knowledge Base only)",
+                },
+                "blocks": [{"claimType": "FACT", "text": "Public Mode active: exchange prices are hidden.", "dataStatus": "UNAVAILABLE"}],
+                "citations": citations,
+                "unmatchedNumbersCheck": {"passed": True, "unmatched": []},
+                "recommendedCanvasIntent": None,
+            }
+
+        provider = provider_registry.get(provider_name)
+        tool_calls: list[dict[str, Any]] = []
+        blocks: list[dict[str, Any]] = []
+
+        # Advisory / Guarantee refusal check
+        q_low = query.lower()
+        if any(w in q_low for w in ("guaranteed return", "guarantee", "sure shot", "target price", "should i buy", "should i sell")):
+            conflicts.append("Request asks for a buy/sell recommendation, price target, or guaranteed return.")
+            facts.append("ATLAS Horizon is a strictly read-only research environment and cannot issue personalized buy/sell instructions, price targets, or guaranteed return promises.")
 
         if unknown_sym and not instruments:
             msg = f"Instrument '{unknown_sym}' was not found in the ISIN Security Master. {labels['unavailable']}"
@@ -356,15 +362,37 @@ class ATLASOrchestrator:
             snippet = sanitize_untrusted_text(rag_hits[0]["text"] if isinstance(rag_hits[0], dict) else rag_hits[0].text)
             interpretations.append(f"Reference framework ({rag_hits[0]['title'] if isinstance(rag_hits[0], dict) else rag_hits[0].title}): {snippet[:220]}")
 
+        gem = await gemini_gateway.synthesize_analysis(
+            query=query,
+            data_pack={"facts": facts, "toolCalls": tool_calls, "missingData": missing_data},
+            contains_personal_trades=user_portfolio is not None,
+            language=lang,
+        )
         gw = await model_gateway.generate_synthesis(
             system_prompt="Summarize strictly using tool_calls numbers. Never invent prices or targets.",
             user_prompt=f"Query ({lang}): {query}\nFacts: {facts}\nTool outputs: {tool_calls}",
         )
         unmatched_check = {"passed": True, "unmatched": []}
-        if gw.get("llmAvailable") and gw.get("text"):
+        model_mode = "DETERMINISTIC_TOOLS_ONLY"
+        cost_est = None
+
+        if gem and gem.get("used") and gem.get("text"):
+            ok, bad = verify_numbers_grounded(gem["text"], tool_calls)
+            unmatched_check = {"passed": ok, "unmatched": bad}
+            cost_est = gem.get("costEstimate")
+            if ok:
+                model_mode = "GEMINI_LIVE"
+                interpretations.insert(0, sanitize_untrusted_text(gem["text"]))
+                blocks.insert(0, {"claimType": "INTERPRETATION", "text": interpretations[0], "source": f"Gemini ({gem['model']})"})
+            else:
+                conflicts.append(f"Gemini prose rejected by numeric verifier due to unmatched figures: {bad}")
+        elif gem and gem.get("reason"):
+            conflicts.append(gem["reason"])
+        elif gw.get("llmAvailable") and gw.get("text"):
             ok, bad = verify_numbers_grounded(gw["text"], tool_calls)
             unmatched_check = {"passed": ok, "unmatched": bad}
             if ok:
+                model_mode = "OLLAMA_LIVE"
                 interpretations.insert(0, sanitize_untrusted_text(gw["text"]))
                 blocks.insert(0, {"claimType": "INTERPRETATION", "text": interpretations[0], "source": f"ModelGateway ({gw['model']})"})
             else:
@@ -377,6 +405,8 @@ class ATLASOrchestrator:
             "query": query,
             "language": lang,
             "domain": domain,
+            "modelMode": model_mode,
+            "costEstimate": cost_est,
             "modelGateway": {k: v for k, v in gw.items() if k != "text"},
             "agentsInvoked": agents,
             "toolCalls": tool_calls,

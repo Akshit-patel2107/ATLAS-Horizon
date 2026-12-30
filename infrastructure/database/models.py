@@ -24,6 +24,9 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(255))
     password_hash: Mapped[str] = mapped_column(Text)
     recovery_code_hash: Mapped[str] = mapped_column(Text, default="")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True)
+    two_factor_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    totp_secret_encrypted: Mapped[str] = mapped_column(Text, default="")
     depth_preference: Mapped[str] = mapped_column(String(16), default="beginner")  # beginner | pro
     public_mode_pref: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -83,10 +86,58 @@ class JournalEntry(Base):
     __tablename__ = "journal_entries"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    instrument_id: Mapped[str] = mapped_column(String(64), default="NSE:IDX:NIFTY50")
-    thesis: Mapped[str] = mapped_column(Text)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)  # supports user id or local guest workspace id
+    instrument_id: Mapped[str] = mapped_column(String(64), default="INE002A01018")
+    side: Mapped[str] = mapped_column(String(8), default="LONG")
+    entry_date: Mapped[str] = mapped_column(String(32), default="")
+    exit_date: Mapped[str] = mapped_column(String(32), default="")
+    entry_price: Mapped[float] = mapped_column(Float, default=0.0)
+    exit_price: Mapped[float] = mapped_column(Float, default=0.0)
+    quantity: Mapped[float] = mapped_column(Float, default=0.0)
+    pnl_inr: Mapped[float] = mapped_column(Float, default=0.0)
+    holding_days: Mapped[int] = mapped_column(Integer, default=0)
+    weekday: Mapped[str] = mapped_column(String(16), default="")
+    setup_tag: Mapped[str] = mapped_column(String(64), default="Breakout")
+    mistake_tags_json: Mapped[str] = mapped_column(Text, default="[]")
+    screenshot_data_url: Mapped[str] = mapped_column(Text, default="")
+    thesis: Mapped[str] = mapped_column(Text, default="")
     outcome: Mapped[str] = mapped_column(String(64), default="OPEN")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ThesisRecord(Base):
+    __tablename__ = "thesis_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    instrument_id: Mapped[str] = mapped_column(String(64), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    rationale: Mapped[str] = mapped_column(Text)
+    conditions_json: Mapped[str] = mapped_column(Text, default="[]")
+    status: Mapped[str] = mapped_column(String(24), default="HOLDING")  # HOLDING | WEAKENING | BROKEN
+    evidence_json: Mapped[str] = mapped_column(Text, default="[]")
+    last_checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ForecastRecord(Base):
+    __tablename__ = "forecast_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    instrument_id: Mapped[str] = mapped_column(String(64), index=True)
+    horizon_days: Mapped[int] = mapped_column(Integer, default=5)
+    as_of_date: Mapped[str] = mapped_column(String(16), index=True)
+    target_date: Mapped[str] = mapped_column(String(16), default="")
+    model_name: Mapped[str] = mapped_column(String(64), default="logistic_walk_forward")
+    regime: Mapped[str] = mapped_column(String(32), default="UNKNOWN")
+    base_rate_up_pct: Mapped[float] = mapped_column(Float, default=50.0)
+    model_prob_up: Mapped[float] = mapped_column(Float, default=0.5)
+    range_low_pct: Mapped[float] = mapped_column(Float, default=0.0)
+    range_high_pct: Mapped[float] = mapped_column(Float, default=0.0)
+    edge_passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    actual_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    hit: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
+    scored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

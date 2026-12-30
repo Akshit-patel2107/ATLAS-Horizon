@@ -8,42 +8,59 @@ import duckdb
 
 from atlas_api.core.config import get_settings
 
-# Sector classification lookup for key NSE indices & major liquid equities (explicitly documented; unmapped default to General/Broad)
+# Sector classification lookup for key NSE indices & major liquid NSE/BSE equities
 KNOWN_SECTORS: dict[str, str] = {
-    "RELIANCE": "Energy",
-    "ONGC": "Energy",
-    "NTPC": "Energy",
-    "POWERGRID": "Energy",
-    "COALINDIA": "Energy",
-    "TCS": "Information Technology",
-    "INFY": "Information Technology",
-    "WIPRO": "Information Technology",
-    "HCLTECH": "Information Technology",
-    "TECHM": "Information Technology",
-    "HDFCBANK": "Banking",
-    "ICICIBANK": "Banking",
-    "SBIN": "Banking",
-    "KOTAKBANK": "Banking",
-    "AXISBANK": "Banking",
-    "INDUSINDBK": "Banking",
-    "BAJFINANCE": "Financial Services",
-    "BAJAJFINSV": "Financial Services",
-    "BHARTIARTL": "Telecom",
-    "ITC": "Consumer Staples",
-    "HINDUNILVR": "Consumer Staples",
-    "NESTLEIND": "Consumer Staples",
-    "LT": "Infrastructure",
-    "ADANIPORTS": "Infrastructure",
-    "MARUTI": "Automobile",
-    "TATAMOTORS": "Automobile",
-    "M&M": "Automobile",
-    "SUNPHARMA": "Healthcare",
-    "DRREDDY": "Healthcare",
-    "CIPLA": "Healthcare",
-    "TATASTEEL": "Metals & Mining",
-    "JSWSTEEL": "Metals & Mining",
-    "HINDALCO": "Metals & Mining",
+    "RELIANCE": "Energy", "ONGC": "Energy", "NTPC": "Energy", "POWERGRID": "Energy", "COALINDIA": "Energy",
+    "IOC": "Energy", "BPCL": "Energy", "GAIL": "Energy", "TATAPOWER": "Energy", "ADANIGREEN": "Energy",
+    "ADANIENSOL": "Energy", "JSWENERGY": "Energy", "NHPC": "Energy", "SJVN": "Energy", "PETRONET": "Energy",
+    "TCS": "Information Technology", "INFY": "Information Technology", "WIPRO": "Information Technology",
+    "HCLTECH": "Information Technology", "TECHM": "Information Technology", "LTIM": "Information Technology",
+    "PERSISTENT": "Information Technology", "COFORGE": "Information Technology", "MPHASIS": "Information Technology",
+    "TATAELXSI": "Information Technology", "KPITTECH": "Information Technology", "OFSS": "Information Technology",
+    "HDFCBANK": "Banking", "ICICIBANK": "Banking", "SBIN": "Banking", "KOTAKBANK": "Banking", "AXISBANK": "Banking",
+    "INDUSINDBK": "Banking", "BANKBARODA": "Banking", "PNB": "Banking", "CANBK": "Banking", "UNIONBANK": "Banking",
+    "IDFCFIRSTB": "Banking", "FEDERALBNK": "Banking", "AUBANK": "Banking", "YESBANK": "Banking", "INDIANB": "Banking",
+    "BAJFINANCE": "Financial Services", "BAJAJFINSV": "Financial Services", "JIOFIN": "Financial Services",
+    "SHRIRAMFIN": "Financial Services", "CHOLAFIN": "Financial Services", "MUTHOOTFIN": "Financial Services",
+    "SBILIFE": "Financial Services", "HDFCLIFE": "Financial Services", "ICICIPRULI": "Financial Services",
+    "PFC": "Financial Services", "RECLTD": "Financial Services", "IRFC": "Financial Services", "HDFCAMC": "Financial Services",
+    "BSE": "Financial Services", "MCX": "Financial Services", "CDSL": "Financial Services", "ANGELONE": "Financial Services",
+    "GROWW": "Financial Services",
+    "BHARTIARTL": "Telecom", "INDUSTOWER": "Telecom", "IDEA": "Telecom", "TATACOMM": "Telecom",
+    "ITC": "Consumer Staples", "HINDUNILVR": "Consumer Staples", "NESTLEIND": "Consumer Staples",
+    "TATACONSUM": "Consumer Staples", "BRITANNIA": "Consumer Staples", "DABUR": "Consumer Staples",
+    "MARICO": "Consumer Staples", "GODREJCP": "Consumer Staples", "COLPAL": "Consumer Staples", "VARUN": "Consumer Staples", "VBL": "Consumer Staples",
+    "TITAN": "Consumer Discretionary", "TRENT": "Consumer Discretionary", "ASIANPAINT": "Consumer Discretionary",
+    "INDHOTEL": "Consumer Discretionary", "DIXON": "Consumer Discretionary", "HAVELLS": "Consumer Discretionary",
+    "ZOMATO": "Consumer Discretionary", "ETERNAL": "Consumer Discretionary", "DMART": "Consumer Discretionary",
+    "LT": "Infrastructure & Capital Goods", "ADANIPORTS": "Infrastructure & Capital Goods", "SIEMENS": "Infrastructure & Capital Goods",
+    "ABB": "Infrastructure & Capital Goods", "HAL": "Defense & Aerospace", "BEL": "Defense & Aerospace",
+    "MAZDOCK": "Defense & Aerospace", "BHEL": "Infrastructure & Capital Goods", "CGPOWER": "Infrastructure & Capital Goods",
+    "INDIGO": "Infrastructure & Capital Goods", "GMRAIRPORT": "Infrastructure & Capital Goods",
+    "MARUTI": "Automobile", "TATAMOTORS": "Automobile", "TMPV": "Automobile", "M&M": "Automobile",
+    "BAJAJ-AUTO": "Automobile", "EICHERMOT": "Automobile", "HEROMOTOCO": "Automobile", "TVSMOTOR": "Automobile",
+    "MOTHERSON": "Automobile", "BHARATFORG": "Automobile",
+    "SUNPHARMA": "Healthcare", "DRREDDY": "Healthcare", "CIPLA": "Healthcare", "DIVISLAB": "Healthcare",
+    "APOLLOHOSP": "Healthcare", "MAXHEALTH": "Healthcare", "LUPIN": "Healthcare", "AUROPHARMA": "Healthcare",
+    "LAURUSLABS": "Healthcare", "TORNTPHARM": "Healthcare", "ZYDUSLIFE": "Healthcare",
+    "TATASTEEL": "Metals & Mining", "JSWSTEEL": "Metals & Mining", "HINDALCO": "Metals & Mining",
+    "VEDL": "Metals & Mining", "JINDALSTEL": "Metals & Mining", "NMDC": "Metals & Mining", "SAIL": "Metals & Mining",
+    "ULTRACEMCO": "Materials & Chemicals", "GRASIM": "Materials & Chemicals", "AMBUJACEM": "Materials & Chemicals",
+    "PIDILITIND": "Materials & Chemicals", "SRF": "Materials & Chemicals", "UPL": "Materials & Chemicals",
+    "DLF": "Real Estate", "LODHA": "Real Estate", "GODREJPROP": "Real Estate", "OBEROIRLTY": "Real Estate",
 }
+
+
+def _classify_sector(sym: str, itype: str, seg: str) -> str:
+    if sym in KNOWN_SECTORS:
+        return KNOWN_SECTORS[sym]
+    if itype == "ETF":
+        return "ETFs & Index Funds"
+    if seg == "SME":
+        return "SME Equities"
+    if itype == "DEBT_OTHER":
+        return "Debt & Sovereign"
+    return "Broad Equities (Unmapped)"
 
 INDEX_SECTOR_MAP: dict[str, str] = {
     "Nifty 50": "Broad Market",
@@ -335,7 +352,7 @@ class BhavcopyPipeline:
                                     "segment": seg,
                                     "series": srs,
                                     "instrument_type": itype,
-                                    "sector": KNOWN_SECTORS.get(sym, "General Equities"),
+                                    "sector": _classify_sector(sym, itype, seg),
                                     "lot_size": lot,
                                     "tick_size": 0.05,
                                     "has_fno": sym in fno_symbols,

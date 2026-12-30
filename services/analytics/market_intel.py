@@ -181,6 +181,64 @@ async def compute_market_intelligence(provider_name: str | None = None) -> dict:
         vix_row = by_name.get("India VIX")
         india_vix = float(vix_row[6]) if vix_row else None
 
+        # Compute real 20D annualised realised volatility from Nifty 50 returns
+        import math
+        from zoneinfo import ZoneInfo
+        realised_vol_20d = None
+        nifty_closes_hist = con.execute("SELECT close FROM index_bars WHERE index_name = 'Nifty 50' ORDER BY trade_date ASC").fetchall()
+        if len(nifty_closes_hist) >= 21:
+            nc = [float(x[0]) for x in nifty_closes_hist[-21:]]
+            log_rets = [math.log(nc[i] / nc[i - 1]) for i in range(1, len(nc)) if nc[i - 1] > 0]
+            if len(log_rets) >= 15:
+                mu = sum(log_rets) / len(log_rets)
+                var = sum((r - mu) ** 2 for r in log_rets) / len(log_rets)
+                realised_vol_20d = round(math.sqrt(var) * math.sqrt(252) * 100.0, 2)
+
+        # Top Gainers, Top Losers, and Volume Surges on latest_dt across liquid NSE equities (>= ₹5 Cr turnover)
+        movers_raw = con.execute(
+            """
+            WITH avgv AS (
+                SELECT isin, AVG(volume) AS v20
+                FROM daily_bars WHERE exchange = 'NSE' GROUP BY isin
+            )
+            SELECT d.isin, sm.nse_symbol, sm.name, d.close, d.prev_close,
+                   ((d.close - d.prev_close) / d.prev_close) * 100.0 AS chg_pct,
+                   d.volume, d.turnover_inr / 1e7 AS turn_cr,
+                   CASE WHEN a.v20 > 0 THEN d.volume / a.v20 ELSE 1.0 END AS rel_vol
+            FROM daily_bars d
+            JOIN security_master sm ON d.isin = sm.isin
+            JOIN avgv a ON d.isin = a.isin
+            WHERE d.exchange = 'NSE' AND d.trade_date = ? AND d.prev_close > 0 AND d.turnover_inr >= 50000000
+                  AND sm.instrument_type = 'EQ'
+            """,
+            [latest_dt],
+        ).fetchall()
+        movers_list = [
+            {
+                "isin": r[0],
+                "symbol": r[1] or r[0],
+                "name": r[2],
+                "close": round(float(r[3]), 2),
+                "changePercent": round(float(r[5]), 2),
+                "volume": int(r[6]),
+                "turnoverCr": round(float(r[7]), 2),
+                "relativeVolume": round(float(r[8]), 2),
+            }
+            for r in movers_raw
+        ]
+        top_gainers = sorted(movers_list, key=lambda x: x["changePercent"], reverse=True)[:8]
+        top_losers = sorted(movers_list, key=lambda x: x["changePercent"])[:8]
+        volume_surges = sorted(movers_list, key=lambda x: x["relativeVolume"], reverse=True)[:8]
+
+        now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+        hm = now_ist.hour * 60 + now_ist.minute
+        if now_ist.weekday() >= 5 or hm < 540 or hm >= 930:
+            sess_status = "CLOSED (EOD Archive)"
+        elif hm < 555:
+            sess_status = "PRE_OPEN"
+        else:
+            sess_status = "MARKET_HOURS"
+
         # Measurable Market Regime Classification (explicit factors, never predictive guarantee)
         ad_ratio = round(advances / max(declines, 1), 2)
         if nifty_period_ret > 1.0 and ad_ratio >= 1.1:
@@ -195,11 +253,16 @@ async def compute_market_intelligence(provider_name: str | None = None) -> dict:
         return {
             "asOfUtc": f"{latest_dt}T10:00:00+00:00",
             "asOfIst": f"{latest_dt}T15:30:00+05:30",
+            "istClock": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+            "sessionStatus": sess_status,
             "source": f"NSE Indices EOD & NSE UDiFF Cash Bhavcopy ({latest_dt})",
             "dataType": "EOD",
             "freshness": "FRESH",
             "indices": indices_out,
             "sectors": sectors_out,
+            "topGainers": top_gainers,
+            "topLosers": top_losers,
+            "volumeSurges": volume_surges,
             "breadth": {
                 "advances": advances,
                 "declines": declines,
@@ -212,8 +275,8 @@ async def compute_market_intelligence(provider_name: str | None = None) -> dict:
             },
             "volatility": {
                 "indiaVix": india_vix,
-                "realisedVol20d": None,
-                "methodology": "Official NSE India VIX closing value from ind_close_all; 20D realised volatility requires >=21 daily sessions.",
+                "realisedVol20d": realised_vol_20d,
+                "methodology": "Official NSE India VIX closing value from ind_close_all + 20D annualised Nifty 50 log-return std.",
             },
             "concentration": {
                 "top10TurnoverSharePct": top10_turnover_pct,
