@@ -231,16 +231,16 @@ export function ScrollNarrative() {
 
     const drawFrame = (ms: number) => {
       const t = still ? 0 : ms / 1000;
-      // 1) Magnolia cross bloom
-      const cBloom = fitCanvas(bloomRef.current, 420);
+      // 1) Magnolia cross bloom (trimmed top empty space so right visual aligns tightly with hero text)
+      const cBloom = fitCanvas(bloomRef.current, 356);
       if (cBloom) {
         const [g, w, H, r] = cBloom;
-        const s = Math.min(w, H) / 640;
+        const s = Math.min(w, H) / 530;
         const ox = (w - 640 * s) / 2;
         const sp = still ? 0 : Math.min(1, window.scrollY / 650);
         for (const [x, y, col, ph, spark] of bp) {
           let X = ox + x * s + Math.sin(t * 0.8 + y / 70) * 3.5;
-          let Y = y * s + Math.cos(t * 0.7 + x / 80) * 2.8;
+          let Y = (y - 68) * s + Math.cos(t * 0.7 + x / 80) * 2.8;
           X += Math.cos(ph * 3) * sp * sp * (110 + ph * 45);
           Y += Math.sin(ph * 5) * sp * sp * (80 + ph * 28) + sp * 100;
           const dx = X - (mx - r.left);
@@ -371,7 +371,7 @@ export function ScrollNarrative() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1280px] space-y-12 md:space-y-14 px-4 sm:px-8 py-5 md:py-7">
+      <main className="mx-auto max-w-[1280px] px-4 sm:px-8 pt-4 pb-8 md:pt-5 md:pb-10">
         {/* Scene 1: Magnolia Bloom + Observatory Hero */}
         <section className="grid gap-6 lg:grid-cols-12 lg:items-center" data-testid="home-hero-section">
           <div className="lg:col-span-6 space-y-4">
@@ -404,7 +404,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 2: One Investigation, Start to Finish */}
-        <section id="cap" className="space-y-6">
+        <section id="cap" className="mt-5 md:mt-6 space-y-5">
           <h2 className="font-display text-4xl font-normal tracking-[-0.025em] text-[#EEEAE4] sm:text-5xl">
             One investigation, <i className="italic text-[#B99C72]">start to finish</i>
           </h2>
@@ -456,7 +456,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 3: Dithered Rotating Orb + Interactive Sector Explorer & Chart Preview */}
-        <section id="explorer" className="grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-center">
+        <section id="explorer" className="mt-12 grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <canvas ref={orbRef} className="w-full" aria-hidden="true" />
           </div>
@@ -526,7 +526,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 4: Opportunity Radar Hairline Table + Risk Sizing Calculator */}
-        <section id="radar" className="grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-start" data-testid="home-radar-demo">
+        <section id="radar" className="mt-12 grid gap-8 border-t border-[#2C2B28] pt-10 lg:grid-cols-12 lg:items-start" data-testid="home-radar-demo">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-4xl font-normal tracking-[-0.025em] text-[#EEEAE4]">
@@ -595,7 +595,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Scene 5: Flowing Horizon Particle Landscape & Two Figures */}
-        <section className="space-y-4 border-t border-[#2C2B28] pt-6">
+        <section className="mt-12 space-y-4 border-t border-[#2C2B28] pt-6">
           <canvas ref={landRef} className="w-full" aria-hidden="true" />
           <div className="flex flex-wrap items-end justify-between gap-6">
             <h2 className="font-display text-4xl font-normal leading-none tracking-[-0.025em] text-[#EEEAE4] sm:text-6xl">
@@ -611,7 +611,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Sources & FAQ */}
-        <section id="faq" className="space-y-4 border-t border-[#2C2B28] pt-10">
+        <section id="faq" className="mt-12 space-y-4 border-t border-[#2C2B28] pt-10">
           <h2 className="font-display text-3xl font-normal text-[#EEEAE4]">Frequently Asked Questions & Trust Architecture</h2>
           <div className="divide-y divide-[#2C2B28] border-y border-[#2C2B28]">
             {FAQS.map((item, idx) => (
@@ -631,7 +631,7 @@ export function ScrollNarrative() {
         </section>
 
         {/* Four-Column Observatory Footer */}
-        <footer className="grid gap-8 border-t border-[#2C2B28] pt-8 pb-6 text-[13px] text-[#8A8782] sm:grid-cols-2 lg:grid-cols-4">
+        <footer className="mt-12 grid gap-8 border-t border-[#2C2B28] pt-8 pb-6 text-[13px] text-[#8A8782] sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="mb-3 font-medium text-[#EEEAE4]">Research</div>
             <ul className="space-y-1.5">
