@@ -45,15 +45,15 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
   }
 
   return (
-    <div className="space-y-4" data-testid="stage-today">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2B28] pb-2">
+    <div className="space-y-5" data-testid="stage-today">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2B28] pb-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          <div className="flex flex-wrap items-center gap-2.5 text-[12.5px]">
             <span className="font-mono text-[#B99C72]">{intel.istClock || intel.asOfIst}</span>
             <StatusBadge status="eod" label={intel.sessionStatus || "EOD ARCHIVE"} source={intel.source} asOf={intel.asOfIst} />
             <span className="text-[#8A8782]">Regime: <strong className="text-[#EEEAE4]">{intel.regime?.classification}</strong></span>
           </div>
-          <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Market Today — NSE Cash & Indices</h1>
+          <h1 className="mt-1 font-display text-2xl font-medium text-[#EEEAE4]">Market Today — NSE Cash & Indices</h1>
         </div>
         <InstrumentButton variant="primary" size="sm" onClick={() => onExplain("Summarise NIFTY regime, 20D realised volatility, breadth, and top sectoral strength")}>
           Analyse Market
@@ -61,55 +61,62 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
       </div>
 
       {/* Compact Metric Strip */}
-      <div className="grid grid-cols-2 gap-px border border-[#2C2B28] bg-[#2C2B28] lg:grid-cols-5 text-[13px]">
-        <div className="bg-[#151515] p-2.5">
+      <div className="grid grid-cols-2 gap-px border border-[#2C2B28] bg-[#2C2B28] sm:grid-cols-3 lg:grid-cols-5 text-[13px]">
+        <div className="bg-[#151515] px-3.5 py-3">
           <div className="text-[12px] text-[#8A8782]">NSE Breadth ({intel.breadth.universeSize})</div>
-          <div className="mt-1 font-mono text-base">
+          <div className="mt-1.5 whitespace-nowrap font-mono text-[13px] min-[1420px]:text-[15px] 2xl:text-[16px] leading-snug tabular-nums">
             <span className="text-[#EEEAE4]">▲ {intel.breadth.advances}</span> / <span className="text-[#B8796A]">▼ {intel.breadth.declines}</span> / {intel.breadth.unchanged}
           </div>
-          <div className="text-[12px] text-[#8A8782]">A/D {intel.breadth.adRatio}</div>
+          <div className="mt-0.5 text-[12px] text-[#8A8782]">A/D {intel.breadth.adRatio}</div>
         </div>
-        <div className="bg-[#151515] p-2.5">
+        <div className="bg-[#151515] px-4 py-3">
           <div className="text-[12px] text-[#8A8782]">India VIX / 20D Realised</div>
-          <div className="mt-1 font-mono text-base text-[#EEEAE4]">
+          <div className="mt-1.5 font-mono text-[17px] leading-snug text-[#EEEAE4] tabular-nums">
             {intel.volatility.indiaVix?.toFixed(2) ?? "—"} / {intel.volatility.realisedVol20d ? `${intel.volatility.realisedVol20d}%` : "—"}
           </div>
-          <div className="text-[12px] text-[#8A8782]">Annualised Nifty 50 Vol</div>
+          <div className="mt-0.5 text-[12px] text-[#8A8782]">Annualised Nifty 50 Vol</div>
         </div>
-        <div className="bg-[#151515] p-2.5">
+        <div className="bg-[#151515] px-4 py-3">
           <div className="text-[12px] text-[#8A8782]">Top-10 Turnover Share</div>
-          <div className="mt-1 font-mono text-base text-[#B99C72]">{intel.concentration.top10TurnoverSharePct ?? "—"}%</div>
-          <div className="text-[12px] text-[#8A8782]">Cash Market Concentration</div>
+          <div className="mt-1.5 font-mono text-[17px] leading-snug text-[#B99C72] tabular-nums">{intel.concentration.top10TurnoverSharePct ?? "—"}%</div>
+          <div className="mt-0.5 text-[12px] text-[#8A8782]">Cash Market Concentration</div>
         </div>
-        <div className="bg-[#151515] p-2.5">
+        <div className="bg-[#151515] px-4 py-3">
           <div className="text-[12px] text-[#8A8782]">BSE SENSEX Status</div>
-          <div className="mt-1 font-mono text-[13px] text-[#D4A857]">Index pending BSE feed</div>
-          <div className="text-[12px] text-[#8A8782]">BSE cash ISIN closes synced</div>
+          <div className="mt-1.5 font-mono text-[13.5px] leading-snug text-[#D4A857]">Index pending BSE feed</div>
+          <div className="mt-0.5 text-[12px] text-[#8A8782]">BSE cash ISIN closes synced</div>
         </div>
-        <div className="col-span-2 lg:col-span-1 bg-[#151515] p-2.5">
+        <div className="col-span-2 sm:col-span-2 lg:col-span-1 bg-[#151515] px-4 py-3">
           <div className="text-[12px] text-[#8A8782]">Window Highs / Lows</div>
-          <div className="mt-1 font-mono text-base">
+          <div className="mt-1.5 whitespace-nowrap font-mono text-[14.5px] xl:text-[16px] leading-snug tabular-nums">
             <span className="text-[#EEEAE4]">{intel.breadth.newHighs}H</span> / <span className="text-[#B8796A]">{intel.breadth.newLows}L</span>
           </div>
-          <div className="text-[12px] text-[#8A8782]">91-Session Archive</div>
+          <div className="mt-0.5 text-[12px] text-[#8A8782]">91-Session Archive</div>
         </div>
       </div>
 
       {/* Indices + Sector Heatmap */}
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="border border-[#2C2B28] bg-[#151515]">
-          <div className="flex items-center justify-between border-b border-[#2C2B28] px-3 py-2 text-[12px] text-[#8A8782]">
+      <div className="grid gap-5 lg:grid-cols-12">
+        <section className="lg:col-span-5 border border-[#2C2B28] bg-[#151515]">
+          <div className="flex items-center justify-between border-b border-[#2C2B28] px-4 py-2.5 text-[12.5px] text-[#8A8782]">
             <span className="font-medium text-[#EEEAE4]">Benchmark & Sector Indices</span>
             <span>EOD Close ({intel.asOfIst.slice(0, 10)})</span>
           </div>
-          <div className="max-h-72 overflow-y-auto">
-            <table className="w-full font-mono text-[13px]">
+          <div className="max-h-[380px] overflow-x-auto overflow-y-auto">
+            <table className="w-full font-mono text-[13.5px]">
+              <thead className="border-b border-[#2C2B28]/70 bg-[#1C1C1C]/50 text-[11.5px] text-[#8A8782]">
+                <tr className="h-[32px]">
+                  <th className="px-4 text-left font-sans font-medium">Index</th>
+                  <th className="px-3 text-right font-sans font-medium">Close</th>
+                  <th className="px-4 text-right font-sans font-medium">1D Change</th>
+                </tr>
+              </thead>
               <tbody>
                 {intel.indices.map((idx) => (
-                  <tr key={idx.instrumentId} className="h-[31px] border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
-                    <td className="px-3 font-sans text-[#EEEAE4]">{idx.payload.name || idx.instrumentId}</td>
-                    <td className="px-2 text-right">{idx.payload.lastPrice.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                    <td className={`px-3 text-right ${idx.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
+                  <tr key={idx.instrumentId} className="h-[38px] border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                    <td className="min-w-[155px] px-4 font-sans text-[13.5px] text-[#EEEAE4]">{idx.payload.name || idx.instrumentId}</td>
+                    <td className="whitespace-nowrap px-3 text-right tabular-nums text-[#EEEAE4]">{idx.payload.lastPrice.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
+                    <td className={`whitespace-nowrap px-4 text-right tabular-nums ${idx.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
                       {directionGlyph(idx.payload.changePercent)} {formatPercentChange(idx.payload.changePercent)}
                     </td>
                   </tr>
@@ -119,21 +126,22 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
           </div>
         </section>
 
-        <section className="border border-[#2C2B28] bg-[#151515]">
-          <div className="flex items-center justify-between border-b border-[#2C2B28] px-3 py-2 text-[12px]">
+        <section className="lg:col-span-7 border border-[#2C2B28] bg-[#151515]">
+          <div className="flex items-center justify-between border-b border-[#2C2B28] px-4 py-2.5 text-[12.5px]">
             <span className="font-medium text-[#EEEAE4]">Sector Relative Strength Map (91D RS vs Nifty 50)</span>
             <button type="button" onClick={() => setStage("universe")} className="text-[#B99C72] hover:underline">Open Universe →</button>
           </div>
-          <div className="p-2">
+          <div className="px-3 py-3">
             <AtlasEChart
-              height={265}
+              height={340}
               option={{
                 tooltip: { trigger: "axis" },
-                grid: { left: 120, right: 20, top: 10, bottom: 24 },
-                xAxis: { type: "value", axisLabel: { color: "#8A8782", formatter: "{value}%" }, splitLine: { lineStyle: { color: "#2C2B28" } } },
-                yAxis: { type: "category", data: intel.sectors.map((s) => s.name.replace("Nifty ", "")), axisLabel: { color: "#EEEAE4", fontSize: 12 } },
+                grid: { left: 132, right: 32, top: 14, bottom: 28, containLabel: false },
+                xAxis: { type: "value", axisLabel: { color: "#8A8782", fontSize: 12, formatter: "{value}%" }, splitLine: { lineStyle: { color: "#2C2B28" } } },
+                yAxis: { type: "category", data: intel.sectors.map((s) => s.name.replace("Nifty ", "")), axisLabel: { color: "#EEEAE4", fontSize: 12, margin: 12 } },
                 series: [{
                   type: "bar",
+                  barMaxWidth: 16,
                   data: intel.sectors.map((s) => ({ value: s.relativeStrength, itemStyle: { color: s.relativeStrength >= 0 ? "#EEEAE4" : "#B8796A" } })),
                 }],
               }}
@@ -143,27 +151,36 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
       </div>
 
       {/* Top Gainers / Top Losers / Volume Surges */}
-      <div className="grid gap-4 lg:grid-cols-3 text-[13px]">
+      <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3 text-[13.5px]">
         {[
           { title: "Top Gainers (Liquid >= ₹5Cr)", rows: intel.topGainers || [], mode: "chg" },
           { title: "Top Losers (Liquid >= ₹5Cr)", rows: intel.topLosers || [], mode: "chg" },
           { title: "Volume Surges (vs Archive Avg)", rows: intel.volumeSurges || [], mode: "vol" },
         ].map((tbl) => (
           <div key={tbl.title} className="border border-[#2C2B28] bg-[#151515]">
-            <div className="border-b border-[#2C2B28] px-3 py-2 text-[12px] font-medium text-[#B99C72]">{tbl.title}</div>
-            <table className="w-full font-mono text-[13px]">
-              <tbody>
-                {tbl.rows.slice(0, 8).map((r) => (
-                  <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
-                    <td className="px-3 text-[#EEEAE4]">{r.symbol}</td>
-                    <td className="px-2 text-right">{formatINR(r.close)}</td>
-                    <td className={`px-3 text-right ${tbl.mode === "vol" ? "text-[#B99C72]" : r.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
-                      {tbl.mode === "vol" ? `${r.relativeVolume.toFixed(1)}×` : formatPercentChange(r.changePercent)}
-                    </td>
+            <div className="border-b border-[#2C2B28] px-4 py-2.5 text-[12.5px] font-medium text-[#B99C72]">{tbl.title}</div>
+            <div className="overflow-x-auto">
+              <table className="w-full font-mono text-[13.5px]">
+                <thead className="border-b border-[#2C2B28]/70 bg-[#1C1C1C]/50 text-[11.5px] text-[#8A8782]">
+                  <tr className="h-[32px]">
+                    <th className="px-4 text-left font-sans font-medium">Symbol</th>
+                    <th className="px-3 text-right font-sans font-medium">Price</th>
+                    <th className="px-4 text-right font-sans font-medium">{tbl.mode === "vol" ? "Rel Vol" : "1D %"}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {tbl.rows.slice(0, 8).map((r) => (
+                    <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[38px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                      <td className="px-4 font-medium text-[#EEEAE4]">{r.symbol}</td>
+                      <td className="whitespace-nowrap px-3 text-right tabular-nums text-[#EEEAE4]">{formatINR(r.close)}</td>
+                      <td className={`whitespace-nowrap px-4 text-right tabular-nums ${tbl.mode === "vol" ? "text-[#B99C72]" : r.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
+                        {tbl.mode === "vol" ? `${r.relativeVolume.toFixed(1)}×` : formatPercentChange(r.changePercent)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </div>

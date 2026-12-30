@@ -94,7 +94,7 @@ export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
   bottomDockTab: "events",
   leftPanelWidth: 204,
   rightPanelWidth: 320,
-  bottomDockHeight: 156,
+  bottomDockHeight: 340,
   pinnedWatchlist: DEFAULT_WATCHLIST,
   trail: [
     {

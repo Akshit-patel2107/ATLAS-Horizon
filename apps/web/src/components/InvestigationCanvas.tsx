@@ -171,8 +171,8 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
     const initR = rightPanelWidth;
     const initB = bottomDockHeight;
     const onMove = (mv: MouseEvent) => {
-      if (edge === "right") setLayoutSizes({ rightPanelWidth: Math.min(440, Math.max(290, initR - (mv.clientX - startX))) });
-      else setLayoutSizes({ bottomDockHeight: Math.min(340, Math.max(150, initB - (mv.clientY - startY))) });
+      if (edge === "right") setLayoutSizes({ rightPanelWidth: Math.min(460, Math.max(296, initR - (mv.clientX - startX))) });
+      else setLayoutSizes({ bottomDockHeight: Math.min(540, Math.max(240, initB - (mv.clientY - startY))) });
     };
     const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
     window.addEventListener("mousemove", onMove);
@@ -190,7 +190,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
       style={
         {
           "--atlas-right-w": `${rightPanelWidth}px`,
-          "--atlas-dock-h": `${Math.max(bottomDockHeight, 236)}px`,
+          "--atlas-dock-h": `${Math.min(540, Math.max(bottomDockHeight, 340))}px`,
         } as React.CSSProperties
       }
       data-testid="atlas-app-shell"
@@ -267,10 +267,10 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
         </div>
       </header>
 
-      {/* Main Split Observatory Canvas (NO fixed left sidebar — full stage + optional Right Context Rail) */}
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+      {/* Main Split Observatory Canvas (NO fixed left sidebar — full stage + optional Right Context Rail, cleared above bottom Orbit Switcher) */}
+      <div className="flex flex-1 flex-col pb-16 lg:min-h-0 lg:flex-row lg:pb-[52px]">
         <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-          <main className="flex-1 overflow-x-hidden overflow-y-auto px-3 sm:px-6 pt-4 pb-20">
+          <main className="flex-1 overflow-x-hidden overflow-y-auto px-4 sm:px-6 lg:px-7 pt-5 pb-6">
             {depth === "beginner" && (
               <div className="mb-3 border-l-2 border-[#B99C72] bg-[#151515] px-3 py-1.5 text-[12px] text-[#8A8782]">
                 <strong className="text-[#EEEAE4] font-normal">Beginner Mode:</strong> Showing plain-language drivers, risk notes, and sample-size caveats alongside institutional tables. Toggle to <span className="font-mono text-[#B99C72]">EXPERT</span> in the top bar anytime.
@@ -297,12 +297,12 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
               data-testid="ask-atlas-dock"
               className={
                 askExpanded
-                  ? "fixed inset-4 z-50 flex flex-col border border-[#B99C72] bg-[#0D0D0D] shadow-2xl"
-                  : "flex h-[var(--atlas-dock-h)] shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] relative"
+                  ? "fixed inset-2 sm:inset-3 z-50 flex flex-col border border-[#B99C72] bg-[#0D0D0D] shadow-2xl"
+                  : "flex h-[min(var(--atlas-dock-h),48vh)] min-h-[280px] shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] relative"
               }
             >
-              {!askExpanded && <div onMouseDown={startResize("bottom")} className="hidden lg:block absolute left-0 right-0 top-0 h-1 cursor-row-resize hover:bg-[#B99C72]/50" />}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] px-3 py-1.5 text-[12px]">
+              {!askExpanded && <div onMouseDown={startResize("bottom")} className="hidden lg:block absolute left-0 right-0 top-0 h-1.5 cursor-row-resize hover:bg-[#B99C72]/50 z-10" />}
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] px-4 py-2 text-[12px]">
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-[#B99C72]">Ask ATLAS</span>
                   {(["en", "hi", "hinglish"] as const).map((lc) => (
@@ -322,40 +322,75 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                 </div>
               </div>
 
-              <div className={`grid flex-1 min-h-0 gap-3 overflow-y-auto p-3 lg:grid-cols-12 text-[13px] ${askExpanded ? "pb-4" : "pb-16"}`}>
-                <div className="lg:col-span-5 space-y-2">
-                  <form onSubmit={(e) => { e.preventDefault(); if (aiPrompt.trim()) handleAskAi(aiPrompt.trim()); }} className="flex gap-1.5">
-                    <input value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} data-testid="ai-drawer-input" placeholder="Why did NIFTY move, compare peers, check risks…" className="flex-1 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-2.5 py-1.5 text-[13px] text-[#EEEAE4]" />
-                    <InstrumentButton size="sm" variant="primary" type="submit" disabled={aiLoading}>{aiLoading ? "…" : "Ask"}</InstrumentButton>
+              <div
+                className={
+                  askExpanded
+                    ? "flex flex-1 min-h-0 flex-col"
+                    : "grid flex-1 min-h-0 gap-5 overflow-y-auto px-4 sm:px-5 py-3.5 lg:grid-cols-12 text-[13.5px] leading-[1.6]"
+                }
+              >
+                <div
+                  className={
+                    askExpanded
+                      ? "shrink-0 border-b border-[#2C2B28] bg-[#151515]/55 px-6 py-3.5 space-y-2.5"
+                      : "lg:col-span-4 xl:col-span-3 space-y-2.5"
+                  }
+                >
+                  <form onSubmit={(e) => { e.preventDefault(); if (aiPrompt.trim()) handleAskAi(aiPrompt.trim()); }} className="flex gap-2">
+                    <input
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      data-testid="ai-drawer-input"
+                      placeholder="Why did NIFTY move, compare peers, check risks…"
+                      className={`flex-1 min-w-0 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] text-[#EEEAE4] ${askExpanded ? "px-3 py-2 text-[14px]" : "px-2.5 py-1.5 text-[13px]"}`}
+                    />
+                    <InstrumentButton size={askExpanded ? "md" : "sm"} variant="primary" type="submit" disabled={aiLoading}>{aiLoading ? "…" : "Ask"}</InstrumentButton>
                   </form>
-                  <div className="flex flex-wrap gap-1 text-[11px]">
-                    {["Today's behaviour", "Weekly view", "Compare Nifty", "Portfolio & risk check"].map((chip) => (
-                      <button key={chip} type="button" onClick={() => handleAskAi(`${chip} for ${subjects[0]}`)} className="rounded-[2px] border border-[#2C2B28] bg-[#0D0D0D] px-2 py-0.5 text-[#8A8782] hover:border-[#B99C72] hover:text-[#EEEAE4]">
-                        {chip}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className={`flex flex-wrap gap-1.5 ${askExpanded ? "text-[12px]" : "text-[11.5px]"}`}>
+                      {["Today's behaviour", "Weekly view", "Compare Nifty", "Portfolio & risk check"].map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => handleAskAi(`${chip} for ${subjects[0]}`)}
+                          className={`rounded-[2px] border border-[#2C2B28] bg-[#0D0D0D] text-[#8A8782] hover:border-[#B99C72] hover:text-[#EEEAE4] ${askExpanded ? "px-2.5 py-1" : "px-2 py-0.5"}`}
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                    {askExpanded && aiLoading && <span className="font-mono text-[12px] text-[#B99C72]">Gathering evidence & running deterministic tools…</span>}
                   </div>
-                  {aiLoading && <div className="font-mono text-[12px] text-[#B99C72]">Gathering evidence & running deterministic tools…</div>}
+                  {!askExpanded && aiLoading && <div className="font-mono text-[12px] text-[#B99C72]">Gathering evidence & running deterministic tools…</div>}
                   {aiError && (
-                    <div role="alert" className="rounded-[3px] border border-[#B8796A] bg-[#0D0D0D] px-2.5 py-2 text-[12px] text-[#B8796A]">
+                    <div role="alert" className="rounded-[3px] border border-[#B8796A] bg-[#0D0D0D] px-3 py-2 text-[12.5px] text-[#B8796A]">
                       {aiError}
                     </div>
                   )}
                 </div>
 
                 {/* Structured Answer & Sources Side-by-Side (Section 5.10) */}
-                <div className="lg:col-span-7 overflow-y-auto">
+                <div
+                  className={
+                    askExpanded
+                      ? "flex-1 min-h-0 overflow-y-auto px-6 lg:px-10 py-6"
+                      : "lg:col-span-8 xl:col-span-9 min-w-0 overflow-y-auto pr-1"
+                  }
+                >
                   {aiReport && sr ? (
-                    <div className={`space-y-2 text-[12px] transition-opacity ${aiLoading ? "opacity-50" : "opacity-100"}`} data-testid="ai-structured-report">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      className={`transition-opacity ${aiLoading ? "opacity-50" : "opacity-100"} ${askExpanded ? "space-y-5 text-[14px] leading-[1.68]" : "space-y-3 text-[13.5px] leading-[1.6]"}`}
+                      data-testid="ai-structured-report"
+                    >
+                      <div className={`flex flex-wrap items-center gap-2 border-b border-[#2C2B28]/70 ${askExpanded ? "pb-3 gap-2.5" : "pb-2"}`}>
                         <StatusBadge status={aiReport.modelMode === "GEMINI_LIVE" || aiReport.modelMode === "OLLAMA_LIVE" ? "live" : "eod"} label={aiReport.modelMode || "TOOLS"} />
                         <StatusBadge status={aiReport.unmatchedNumbersCheck?.passed ? "live" : "unavailable"} label={aiReport.unmatchedNumbersCheck?.passed ? "All Numbers Verified" : "Unmatched Flag"} />
                         <span className="font-mono text-[11px] text-[#8A8782]">{aiReport.agentsInvoked.join(" · ")}</span>
                         {sr.confidence && <span className="font-mono text-[11px] text-[#B99C72]">{sr.confidence}</span>}
                         {aiReport.costEstimate && <span className="font-mono text-[#8A8782]">Est ₹{aiReport.costEstimate.inr}</span>}
                       </div>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="space-y-1">
+                      <div className={`grid ${askExpanded ? "gap-8 lg:grid-cols-12" : "gap-5 xl:grid-cols-12"}`}>
+                        <div className={`${askExpanded ? "lg:col-span-5 space-y-2.5 lg:border-r lg:border-[#2C2B28]/60 lg:pr-8" : "xl:col-span-5 space-y-1.5"}`}>
                           <div className="font-medium text-[#EEEAE4]">1. Verified Facts & Sources</div>
                           {sr.facts?.map((f, i) => <p key={i} className="text-[#EEEAE4]/90">• {f}</p>)}
                           {sr.sourcesWithDates?.map((src, i) => {
@@ -366,17 +401,17 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                             return <p key={i} className="font-mono text-[11px] text-[#B99C72]">Source: {label}</p>;
                           })}
                         </div>
-                        <div className="space-y-1">
+                        <div className={`${askExpanded ? "lg:col-span-7 space-y-2.5" : "xl:col-span-7 space-y-1.5"}`}>
                           <div className="font-medium text-[#B99C72]">2. Synthesis, Counter-Signals & Risks</div>
                           {sr.interpretation?.map((it, i) => <p key={i} className="text-[#EEEAE4]">• {it}</p>)}
                           {sr.conflictingEvidence?.map((cf, i) => <p key={i} className="text-[#8A8782]">Counter-signal: {cf}</p>)}
-                          {sr.missingData?.map((md, i) => <p key={i} className="text-[#D4A857]">Missing: {md}</p>)}
-                          {sr.risks?.map((rk, i) => <p key={i} className="text-[#B8796A]">Risk: {rk}</p>)}
+                          {sr.missingData?.map((md, i) => <p key={i} className="pt-0.5 text-[#D4A857]">Missing: {md}</p>)}
+                          {sr.risks?.map((rk, i) => <p key={i} className="pt-0.5 text-[#B8796A]">Risk: {rk}</p>)}
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="text-[12px] text-[#8A8782]">Select a quick chip, click <strong className="text-[#EEEAE4] font-normal">Analyse / Analyse Market</strong>, or ask any question. Answers separate verified Facts, Deterministic Calculations, Synthesis, and Missing Data.</div>
+                    <div className={`${askExpanded ? "text-[14px]" : "text-[13.5px]"} text-[#8A8782]`}>Select a quick chip, click <strong className="text-[#EEEAE4] font-normal">Analyse / Analyse Market</strong>, or ask any question. Answers separate verified Facts, Deterministic Calculations, Synthesis, and Missing Data.</div>
                   )}
                 </div>
               </div>
@@ -387,7 +422,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
         {/* Right Context Rail (320px resizable — Context & ATLAS Read / Pinned Watchlist / Wire & Notes) */}
         {rightPanelOpen && (
           <aside
-            className="flex w-full shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] lg:w-[var(--atlas-right-w)] lg:border-t-0 lg:border-l relative pb-16"
+            className="flex w-full shrink-0 flex-col border-t border-[#2C2B28] bg-[#151515] lg:w-[var(--atlas-right-w)] lg:border-t-0 lg:border-l relative pb-2"
             data-testid="evidence-drawer"
             aria-label="Context Rail"
           >
@@ -412,7 +447,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
               <button type="button" onClick={() => setRightPanelOpen(false)} className="rounded-[2px] border border-[#2C2B28] px-1.5 py-0.5 text-[11px] text-[#8A8782]">Hide</button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 text-[13px]">
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-[13px]">
               {railTab === "context" && (
                 <>
                   {!publicMode && atlasRead?.ready ? (
