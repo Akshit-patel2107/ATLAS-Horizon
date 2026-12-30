@@ -345,7 +345,7 @@ export function ScrollNarrative() {
 
       {/* Persistent Observatory Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-[#2C2B28] bg-[#0D0D0D]/95 backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between px-4 sm:px-8">
+        <div className="mx-auto flex h-12 w-full max-w-[1800px] items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-12">
           <AtlasLogo variant="wordmark" size={18} />
           <nav aria-label="Primary Homepage Sections" className="hidden md:flex items-center gap-8 text-[14px] text-[#8A8782]">
             <a href="#cap" className="hover:text-[#EEEAE4]">Capabilities</a>
@@ -371,15 +371,15 @@ export function ScrollNarrative() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1280px] px-4 sm:px-8 pt-4 pb-8 md:pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 pb-8 md:pt-5 md:pb-10">
         {/* Scene 1: Magnolia Bloom + Observatory Hero */}
-        <section className="grid gap-6 lg:grid-cols-12 lg:items-center" data-testid="home-hero-section">
+        <section className="grid gap-6 lg:gap-10 lg:grid-cols-12 lg:items-center" data-testid="home-hero-section">
           <div className="lg:col-span-6 space-y-4">
             <StatusBadge status="sample" label="SAMPLE ARTWORK & DEMO · TERMINAL USES REAL NSE/BSE EOD" />
             <h1 className="font-display text-5xl font-normal leading-[1.0] tracking-[-0.03em] text-[#EEEAE4] sm:text-7xl">
               Markets don&rsquo;t guess. <i className="italic text-[#B99C72]">Neither</i> should you.
             </h1>
-            <p className="max-w-[46ch] text-[16px] leading-relaxed text-[#8A8782]">
+            <p className="max-w-[54ch] text-[16px] leading-relaxed text-[#8A8782]">
               A research environment for NSE and BSE that connects price, volume, filings and news — then shows the evidence behind every observation.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -408,7 +408,7 @@ export function ScrollNarrative() {
           <h2 className="font-display text-4xl font-normal tracking-[-0.025em] text-[#EEEAE4] sm:text-5xl">
             One investigation, <i className="italic text-[#B99C72]">start to finish</i>
           </h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 lg:gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 title: "Discover",
