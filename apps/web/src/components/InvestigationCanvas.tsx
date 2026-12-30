@@ -403,7 +403,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                         </div>
                         <div className={`${askExpanded ? "lg:col-span-7 space-y-2.5" : "xl:col-span-7 space-y-1.5"}`}>
                           <div className="font-medium text-[#B99C72]">2. Synthesis, Counter-Signals & Risks</div>
-                          {sr.interpretation?.map((it, i) => <p key={i} className="text-[#EEEAE4]">• {it}</p>)}
+                          {sr.interpretation?.map((it, i) => <p key={i} className="whitespace-pre-line text-[#EEEAE4]">• {it}</p>)}
                           {sr.conflictingEvidence?.map((cf, i) => <p key={i} className="text-[#8A8782]">Counter-signal: {cf}</p>)}
                           {sr.missingData?.map((md, i) => <p key={i} className="pt-0.5 text-[#D4A857]">Missing: {md}</p>)}
                           {sr.risks?.map((rk, i) => <p key={i} className="pt-0.5 text-[#B8796A]">Risk: {rk}</p>)}

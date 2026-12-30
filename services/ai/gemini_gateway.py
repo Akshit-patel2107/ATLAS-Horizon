@@ -2,14 +2,33 @@ import hashlib
 import os
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
 import httpx
+
+_ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+
+
+def _read_config_var(name: str, default: str = "") -> str:
+    if name in os.environ:
+        return (os.environ.get(name) or "").strip()
+    if os.getenv("PYTEST_CURRENT_TEST") and os.getenv("ATLAS_ENABLE_GEMINI_IN_TESTS", "").lower() != "true":
+        return default
+    if _ROOT_ENV.exists():
+        for raw in _ROOT_ENV.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if k.strip() == name:
+                return v.strip().strip('"').strip("'")
+    return default
 
 
 class GeminiGateway:
     """
     Configurable Google Gemini Research Gateway (Section 1-3 of Gemini Integration Spec):
-    - Reads GEMINI_API_KEY and ATLAS_GEMINI_MODEL from server env only.
+    - Reads GEMINI_API_KEY and ATLAS_GEMINI_MODEL from server env / .env only (never exposed to client).
     - Never forwards private user portfolio/trade logs when ATLAS_GEMINI_PAID_TIER=false (Free Tier privacy rule).
     - Enforces daily request ceiling, monthly spend budget tracking, response cache, and 429/timeout fallback.
     """
@@ -21,16 +40,16 @@ class GeminiGateway:
         self._spent_usd_month = 0.0
 
     def config_status(self) -> dict:
-        key = (os.getenv("GEMINI_API_KEY") or "").strip()
-        model = os.getenv("ATLAS_GEMINI_MODEL") or "gemini-2.5-flash"
-        paid_tier = os.getenv("ATLAS_GEMINI_PAID_TIER", "false").lower() == "true"
-        daily_cap = int(os.getenv("ATLAS_GEMINI_DAILY_CAP", "100"))
-        monthly_budget_usd = float(os.getenv("ATLAS_GEMINI_MONTHLY_BUDGET_USD", "10.0"))
+        key = _read_config_var("GEMINI_API_KEY")
+        model = _read_config_var("ATLAS_GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
+        paid_tier = _read_config_var("ATLAS_GEMINI_PAID_TIER", "false").lower() == "true"
+        daily_cap = int(_read_config_var("ATLAS_GEMINI_DAILY_CAP", "250") or "250")
+        monthly_budget_usd = float(_read_config_var("ATLAS_GEMINI_MONTHLY_BUDGET_USD", "10.0") or "10.0")
         return {
             "configured": bool(key),
             "model": model,
             "paidTier": paid_tier,
-            "searchGroundingEnabled": paid_tier and (os.getenv("ATLAS_GEMINI_SEARCH_GROUNDING", "false").lower() == "true"),
+            "searchGroundingEnabled": paid_tier and (_read_config_var("ATLAS_GEMINI_SEARCH_GROUNDING", "false").lower() == "true"),
             "requestsToday": self._requests_today,
             "dailyCap": daily_cap,
             "estimatedMonthUsd": round(self._spent_usd_month, 5),
@@ -43,8 +62,7 @@ class GeminiGateway:
         }
 
     def _estimate_cost(self, in_tokens: int, out_tokens: int) -> dict:
-        # Conservative Flash-tier rate benchmark ($0.15 / 1M input, $0.60 / 1M output)
-        usd = (in_tokens / 1_000_000.0) * 0.15 + (out_tokens / 1_000_000.0) * 0.60
+        usd = (in_tokens / 1_000_000.0) * 0.10 + (out_tokens / 1_000_000.0) * 0.40
         inr = usd * 85.0
         return {"usd": round(usd, 6), "inr": round(inr, 4), "inputTokens": in_tokens, "outputTokens": out_tokens}
 
@@ -85,33 +103,51 @@ class GeminiGateway:
         if cached and (time.time() - cached[0]) < 900:
             return cached[1]
 
-        key = os.getenv("GEMINI_API_KEY", "").strip()
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{st['model']}:generateContent"
+        key = _read_config_var("GEMINI_API_KEY")
         prompt = (
-            f"You are ATLAS Intelligence (strictly read-only financial analyst). Respond in language '{language}'. "
-            "Use ONLY exact numbers present in the DATA PACK below; NEVER perform math or invent prices, targets, or buy/sell advice. "
-            "Include these 7 headings: 1. Summary (3 lines), 2. Market Behaviour & Rule, 3. Coinciding Evidence, "
-            "4. Internal Strength & Breadth, 5. Levels & Conditions, 6. Evidence Against & Missing Data, 7. Sources & Timestamp.\n\n"
-            f"USER QUESTION: {query}\n\nDATA PACK:\n{repr(data_pack)[:7000]}"
+            f"You are ATLAS Intelligence, an institutional-grade quantitative financial analyst. Respond clearly in language '{language}'. "
+            "STRICT GROUNDING RULE: Cite ONLY numbers, symbols, headlines, and dates explicitly present inside the DATA PACK below. "
+            "DO NOT perform ANY arithmetic (no additions, subtractions, sums, differences, or computed price levels) because all price envelopes (atr1dLow, atr1dHigh, atr5dLow, atr5dHigh, low20d, high20d, sma20, ema20, ema50) are already pre-computed in DATA PACK — quote them verbatim! "
+            "NEVER invent prices, financial ratios, targets, guarantees, or buy/sell recommendations. "
+            "When discussing likely behaviour or scenarios, express conditional statistical paths anchored strictly to the DATA PACK's ATR volatility bands, historical similar-day odds, trend structure (EMA/SMA), RSI/MACD/ADX, and volume/delivery ratios — never guaranteed predictions. "
+            "Format concisely using plain text sections (no Markdown hashtags):\n"
+            "Summary: (2-3 crisp lines answering the core question)\n"
+            "Behaviour & Technical Drivers: (multi-horizon returns, trend structure, momentum, delivery/volume)\n"
+            "Conditional Behaviour Outlook: (statistical base rates / ATR volatility envelope + upside & downside invalidation conditions)\n"
+            "News & Information Context: (exact headlines & sources from DATA PACK if present, or explicitly note if ticker-specific live news was unavailable)\n"
+            "Risks & Evidence Gaps: (missing filings/fundamentals or key uncertainty factors)\n\n"
+            f"USER QUESTION: {query}\n\nDATA PACK:\n{repr(data_pack)[:9500]}"
         )
+        models_to_try = [st["model"], "gemini-flash-latest"] if st["model"] != "gemini-flash-latest" else [st["model"]]
         try:
-            async with httpx.AsyncClient(timeout=18.0) as client:
-                resp = await client.post(
-                    url,
-                    params={"key": key},
-                    json={"contents": [{"parts": [{"text": prompt}]}]},
-                )
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = None
+                used_model = st["model"]
+                for candidate_model in models_to_try:
+                    used_model = candidate_model
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent"
+                    resp = await client.post(
+                        url,
+                        params={"key": key},
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 900},
+                        },
+                    )
+                    if resp.status_code != 404:
+                        break
+                assert resp is not None
             if resp.status_code == 429:
                 return {"used": False, "reason": "Gemini HTTP 429 quota exceeded — fell back cleanly to tool output.", "text": None}
             resp.raise_for_status()
             body = resp.json()
             cands = body.get("candidates", [])
-            txt = cands[0]["content"]["parts"][0]["text"] if cands else ""
+            txt = "".join(p.get("text", "") for p in cands[0]["content"]["parts"]) if cands else ""
             usage = body.get("usageMetadata", {})
-            cost = self._estimate_cost(int(usage.get("promptTokenCount", 1200)), int(usage.get("candidatesTokenCount", 450)))
+            cost = self._estimate_cost(int(usage.get("promptTokenCount", 1400)), int(usage.get("candidatesTokenCount", 550)))
             self._requests_today += 1
             self._spent_usd_month += cost["usd"]
-            out = {"used": True, "model": st["model"], "text": txt, "costEstimate": cost}
+            out = {"used": True, "model": used_model, "text": txt.strip(), "costEstimate": cost}
             self._cache[cache_key] = (time.time(), out)
             return out
         except Exception as exc:

@@ -1,3 +1,5 @@
+import math
+import os
 import re
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
@@ -5,6 +7,7 @@ import numpy as np
 
 from atlas_api.core.config import get_settings
 from atlas_providers.base.registry import provider_registry
+from atlas_providers.news.rss_provider import fetch_financial_news
 from atlas_services.ai.gateway import model_gateway
 from atlas_services.ai.gemini_gateway import gemini_gateway
 from atlas_services.ai.rag import rag_engine
@@ -75,20 +78,44 @@ def sanitize_untrusted_text(text: str) -> str:
     return _INJECTION_PATTERNS.sub("[FILTERED_DIRECTIVE]", text)
 
 
+def _normalize_numeric_text(text: str) -> str:
+    return re.sub(r"(?<=\d),(?=\d)", "", text)
+
+
 def verify_numbers_grounded(candidate_text: str, tool_outputs: list[dict[str, Any]]) -> tuple[bool, list[str]]:
     """
     Every number in LLM-synthesized prose must appear in verified tool outputs
-    (or standard indicator/window identifiers like 14, 20, 50, 12, 26, 9, 100).
+    (normalized across comma grouping and trailing decimal zeroes), or match
+    standard structural constants/calendar days.
     """
-    allowed_constants = {"1", "2", "3", "5", "7", "9", "10", "12", "14", "15", "20", "26", "50", "100", "200", "2026", "2027"}
-    tool_blob = repr(tool_outputs)
-    tool_nums = set(re.findall(r"\d+(?:\.\d+)?", tool_blob))
-    prose_nums = re.findall(r"\d+(?:\.\d+)?", candidate_text)
-    unmatched = [
-        n
-        for n in prose_nums
-        if n not in tool_nums and n not in allowed_constants and str(float(n)) not in tool_nums
-    ]
+    allowed_constants = {str(n) for n in range(1, 32)} | {"36", "40", "50", "60", "70", "80", "90", "91", "100", "200", "250", "2024", "2025", "2026", "2027"}
+    tool_blob = _normalize_numeric_text(repr(tool_outputs))
+    raw_tool_nums = set(re.findall(r"\d+(?:\.\d+)?", tool_blob))
+    tool_floats = set()
+    for t in list(raw_tool_nums):
+        try:
+            f = float(t)
+            tool_floats.add(f)
+            raw_tool_nums.add(f"{f:.1f}")
+            raw_tool_nums.add(f"{f:.2f}")
+            if f.is_integer():
+                raw_tool_nums.add(str(int(f)))
+        except ValueError:
+            pass
+
+    prose_clean = _normalize_numeric_text(candidate_text)
+    prose_nums = re.findall(r"\d+(?:\.\d+)?", prose_clean)
+    unmatched: list[str] = []
+    for n in prose_nums:
+        if n in raw_tool_nums or n in allowed_constants:
+            continue
+        try:
+            fn = float(n)
+            if fn in tool_floats or (fn.is_integer() and str(int(fn)) in raw_tool_nums):
+                continue
+        except ValueError:
+            pass
+        unmatched.append(n)
     return len(unmatched) == 0, unmatched
 
 
@@ -109,9 +136,9 @@ def detect_language(query: str, explicit: Optional[str] = None) -> LanguageCode:
 def classify_domain_and_agents(query: str) -> tuple[str, list[str]]:
     q = query.lower()
     agents: list[str] = []
-    if any(k in q for k in ("market", "falling", "rising", "breadth", "sector", "nifty", "vix", "regime", "gir", "बजार", "બજાર")):
+    if any(k in q for k in ("market", "falling", "rising", "breadth", "sector", "nifty", "vix", "regime", "gir", "overview", "summarise", "summarize", "बजार", "બજાર")):
         agents.append("MarketAnalyst")
-    if any(k in q for k in ("rsi", "ema", "sma", "macd", "atr", "adx", "chart", "positional", "trend", "breakout", "momentum", "technical", "analyse", "analyze", "delivery", "behaviour", "behavior", "weekly", "compare")):
+    if any(k in q for k in ("rsi", "ema", "sma", "macd", "atr", "adx", "chart", "positional", "trend", "breakout", "momentum", "technical", "analyse", "analyze", "delivery", "behaviour", "behavior", "weekly", "compare", "predict", "prediction", "outlook", "forecast", "tomorrow", "next")):
         agents.append("TechnicalAnalyst")
     if any(k in q for k in ("option", "oi", "chain", "pcr", "max pain", "greeks", "iv", "straddle", "spread", "expiry", "derivatives", "futures")):
         agents.append("DerivativesAnalyst")
@@ -121,7 +148,7 @@ def classify_domain_and_agents(query: str) -> tuple[str, list[str]]:
         agents.append("RiskAnalyst")
     if any(k in q for k in ("backtest", "strategy", "sharpe", "win rate", "quant", "screen", "find stocks", "radar")):
         agents.append("QuantAnalyst")
-    if any(k in q for k in ("why", "news", "macro", "global", "fed", "rbi", "crude", "gold", "explain", "concept", "what is", "guarantee", "target", "buy", "sell")):
+    if any(k in q for k in ("why", "news", "macro", "global", "fed", "rbi", "crude", "gold", "explain", "concept", "what is", "guarantee", "target", "buy", "sell", "information", "info", "headline", "headlines", "update", "predict", "outlook", "behaviour", "behavior")):
         agents.append("ResearchAnalyst")
     if not agents:
         agents = ["ResearchAnalyst", "MarketAnalyst"]
@@ -444,6 +471,12 @@ class ATLASOrchestrator:
             ema50_val = _num("ema50")
             atr_val = _num("atr14")
             atr_pct = round((atr_val / quote.payload.lastPrice) * 100.0, 2) if atr_val is not None and quote.payload.lastPrice > 0 else None
+            atr_5d = round(atr_val * math.sqrt(5.0), 2) if atr_val is not None else None
+            atr_5d_pct = round((atr_5d / quote.payload.lastPrice) * 100.0, 2) if atr_5d is not None and quote.payload.lastPrice > 0 else None
+            atr1d_low = round(quote.payload.lastPrice - atr_val, 2) if atr_val is not None else None
+            atr1d_high = round(quote.payload.lastPrice + atr_val, 2) if atr_val is not None else None
+            atr5d_low = round(quote.payload.lastPrice - atr_5d, 2) if atr_5d is not None else None
+            atr5d_high = round(quote.payload.lastPrice + atr_5d, 2) if atr_5d is not None else None
             adx_val = _num("adx14", "adx")
             plus_di = _num("adx14", "plusDI")
             minus_di = _num("adx14", "minusDI")
@@ -475,6 +508,12 @@ class ATLASOrchestrator:
                     "ema50": ema50_val,
                     "atr14": atr_val,
                     "atrPct": atr_pct,
+                    "atr1dLow": atr1d_low,
+                    "atr1dHigh": atr1d_high,
+                    "atr5d": atr_5d,
+                    "atr5dPct": atr_5d_pct,
+                    "atr5dLow": atr5d_low,
+                    "atr5dHigh": atr5d_high,
                     "adx14": adx_val,
                     "plusDI": plus_di,
                     "minusDI": minus_di,
@@ -521,7 +560,12 @@ class ATLASOrchestrator:
                 rsi_zone = "oversold (<30)" if rsi_val < 30 else ("overbought (>70)" if rsi_val > 70 else ("bullish momentum (50–70)" if rsi_val >= 50 else "subdued (30–50)"))
                 adx_note = f"ADX(14) = {adx_val:.2f} (+DI {plus_di} / -DI {minus_di}, {'strong trend >=25' if adx_val >= 25 else 'rangebound <25'})" if adx_val is not None else ""
                 macd_note = f"MACD {macd_val:.2f} vs Signal {macd_sig:.2f} ({'bullish bias' if macd_val >= macd_sig else 'bearish bias'})" if (macd_val is not None and macd_sig is not None) else ""
-                atr_note = f"14D ATR ₹{atr_val:.2f} ({atr_pct}% daily range)" if (atr_val is not None and atr_pct is not None) else ""
+                atr_note = (
+                    f"14D ATR ₹{atr_val:.2f} ({atr_pct}% daily range · 1D bounds ₹{atr1d_low:,.2f}–₹{atr1d_high:,.2f} · "
+                    f"5D √5×ATR envelope ±₹{atr_5d:.2f} / ±{atr_5d_pct}%, bounds ₹{atr5d_low:,.2f}–₹{atr5d_high:,.2f})"
+                    if (atr_val is not None and atr_pct is not None and atr_5d is not None and atr1d_low is not None and atr5d_low is not None)
+                    else ""
+                )
                 ma_str = f"{'; ' + ', '.join(ma_bits)}" if ma_bits else ""
                 interpretations.append(f"Structure: {ma_state}{ma_str} · Wilder RSI(14) = {rsi_val:.2f} [{rsi_zone}].")
                 if any((adx_note, macd_note, atr_note)):
@@ -534,6 +578,12 @@ class ATLASOrchestrator:
                     f"(8-in-10 range {sim_stats['p10OutcomePct']:+.2f}% to {sim_stats['p90OutcomePct']:+.2f}%)."
                 )
             elif sim_stats is not None:
+                if sim_stats.get("similarDaysFound", 0) >= 1:
+                    interpretations.append(
+                        f"Preliminary small-sample base rate ({sim_stats['similarDaysFound']} similar days < 8 min threshold): "
+                        f"{sim_stats['higher5DaysLaterPct']}% closed higher 5D later, median {sim_stats['medianOutcomePct']:+.2f}% "
+                        f"(observed range {sim_stats['p10OutcomePct']:+.2f}% to {sim_stats['p90OutcomePct']:+.2f}%; treat strictly as weak context)."
+                    )
                 missing_data.append(f"Only {sim_stats['similarDaysFound']} similar SMA50/RSI historical days in 91-bar window (need >=8 before publishing 5D distribution).")
 
             # Benchmark or peer comparison when requested
@@ -632,23 +682,58 @@ class ATLASOrchestrator:
                 blocks.append({"claimType": "CALCULATION", "text": facts[-1], "source": "NSE UDiFF CM & Delivery Bhavcopy", "dataStatus": "EOD"})
                 recommended_intent = {"view": "radar", "instrumentId": primary_id}
 
+        news_items: list[dict[str, Any]] = []
+        wants_news = "ResearchAnalyst" in agents or "MarketAnalyst" in agents or any(k in q_low for k in ("news", "headline", "headlines", "info", "information", "update", "why", "predict", "outlook", "summarise", "summarize", "regime"))
+        if wants_news and (not os.getenv("PYTEST_CURRENT_TEST") or os.getenv("ATLAS_ENABLE_NEWS_IN_TESTS", "").lower() == "true"):
+            try:
+                news_res = await fetch_financial_news(limit=25)
+                all_items = news_res.get("items") or []
+                meta_rec = instrument_registry.get(primary_id)
+                match_terms = {t.lower() for t in (meta_rec.get("nseSymbol") if meta_rec else None, meta_rec.get("symbol") if meta_rec else None) if t}
+                if meta_rec and meta_rec.get("name"):
+                    first_word = str(meta_rec["name"]).split()[0].lower()
+                    if len(first_word) >= 3:
+                        match_terms.add(first_word)
+                specific = [it for it in all_items if any(term in (it["title"] + " " + it.get("summary", "")).lower() for term in match_terms)]
+                news_items = (specific[:4] if specific else all_items[:4])
+                if news_items:
+                    tool_calls.append({
+                        "tool": "fetch_financial_news",
+                        "args": {"terms": sorted(match_terms)[:3]},
+                        "outputSummary": {
+                            "status": news_res.get("status"),
+                            "matchedTicker": bool(specific),
+                            "headlines": [{"publisher": x["publisher"], "title": x["title"], "publishedAt": x["publishedAt"]} for x in news_items],
+                        },
+                    })
+                    scope_lbl = "Ticker-matched RSS" if specific else "Broader Market & RBI RSS (no ticker-specific headline returned)"
+                    facts.append(f"Curated Wire Headlines ({scope_lbl}): " + " | ".join(f"[{x['publisher']}] {sanitize_untrusted_text(x['title'])}" for x in news_items[:3]))
+                    sources_with_dates.append({"source": news_res.get("source", "Publisher RSS"), "as_of": news_res.get("fetched_at")})
+                else:
+                    missing_data.append("Publisher RSS feeds returned no live headlines right now; market news wire unavailable.")
+            except Exception as exc:
+                missing_data.append(f"Publisher RSS feed unavailable: {exc}")
+
         if rag_hits and "ResearchAnalyst" in agents:
             snippet = sanitize_untrusted_text(rag_hits[0]["text"] if isinstance(rag_hits[0], dict) else rag_hits[0].text)
             interpretations.append(f"Reference framework ({rag_hits[0]['title'] if isinstance(rag_hits[0], dict) else rag_hits[0].title}): {snippet[:220]}")
 
         gem = await gemini_gateway.synthesize_analysis(
             query=query,
-            data_pack={"facts": facts, "interpretations": interpretations, "toolCalls": tool_calls, "missingData": missing_data},
+            data_pack={
+                "facts": facts,
+                "interpretations": interpretations,
+                "newsHeadlines": news_items,
+                "toolCalls": tool_calls,
+                "missingData": missing_data,
+            },
             contains_personal_trades=bool(user_portfolio and len(user_portfolio.get("holdings", [])) > 0),
             language=lang,
-        )
-        gw = await model_gateway.generate_synthesis(
-            system_prompt="Summarize strictly using tool_calls numbers. Never invent prices or targets.",
-            user_prompt=f"Query ({lang}): {query}\nFacts: {facts}\nInterpretations: {interpretations}\nTool outputs: {tool_calls}",
         )
         unmatched_check = {"passed": True, "unmatched": []}
         model_mode = "DETERMINISTIC_TOOLS_ONLY"
         cost_est = None
+        gw: dict[str, Any] = {"provider": "gemini-live" if (gem and gem.get("used")) else "deterministic", "model": gem.get("model") if gem else None, "llmAvailable": bool(gem and gem.get("used"))}
 
         if gem and gem.get("used") and gem.get("text"):
             ok, bad = verify_numbers_grounded(gem["text"], tool_calls)
@@ -662,15 +747,21 @@ class ATLASOrchestrator:
                 conflicts.append(f"Gemini prose rejected by numeric verifier due to unmatched figures: {bad}")
         elif gem and gem.get("reason"):
             conflicts.append(gem["reason"])
-        elif gw.get("llmAvailable") and gw.get("text"):
-            ok, bad = verify_numbers_grounded(gw["text"], tool_calls)
-            unmatched_check = {"passed": ok, "unmatched": bad}
-            if ok:
-                model_mode = "OLLAMA_LIVE"
-                interpretations.insert(0, sanitize_untrusted_text(gw["text"]))
-                blocks.insert(0, {"claimType": "INTERPRETATION", "text": interpretations[0], "source": f"ModelGateway ({gw['model']})"})
-            else:
-                conflicts.append(f"LLM prose rejected by numeric verifier due to unmatched figures: {bad}")
+
+        if model_mode == "DETERMINISTIC_TOOLS_ONLY":
+            gw = await model_gateway.generate_synthesis(
+                system_prompt="Summarize strictly using tool_calls numbers. Never invent prices or targets.",
+                user_prompt=f"Query ({lang}): {query}\nFacts: {facts}\nInterpretations: {interpretations}\nTool outputs: {tool_calls}",
+            )
+            if gw.get("llmAvailable") and gw.get("text"):
+                ok, bad = verify_numbers_grounded(gw["text"], tool_calls)
+                unmatched_check = {"passed": ok, "unmatched": bad}
+                if ok:
+                    model_mode = "OLLAMA_LIVE"
+                    interpretations.insert(0, sanitize_untrusted_text(gw["text"]))
+                    blocks.insert(0, {"claimType": "INTERPRETATION", "text": interpretations[0], "source": f"ModelGateway ({gw['model']})"})
+                else:
+                    conflicts.append(f"LLM prose rejected by numeric verifier due to unmatched figures: {bad}")
 
         confidence = "HIGH (All numbers grounded in official NSE/BSE tool outputs)" if not missing_data else "PARTIAL (Some historical/filing series missing; stated explicitly)"
         blocks.append({"claimType": "ASSUMPTION", "text": labels["risk_note"], "source": "ATLAS Compliance Policy"})

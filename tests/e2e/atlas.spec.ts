@@ -32,13 +32,13 @@ test("Inner /app Observatory runs Analyse Market, Analyse Company, Ask ATLAS Doc
   // Click "Analyse Market" -> Ask ATLAS dock must open cleanly with structured report & zero React crash!
   await page.getByRole("button", { name: "Analyse Market" }).click();
   await expect(page.getByTestId("ask-atlas-dock")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("ai-structured-report")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("ai-structured-report")).toContainText(/NIFTY 50/i);
+  await expect(page.getByTestId("ai-structured-report")).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/NIFTY 50/i, { timeout: 25_000 });
 
   // Ask a direct Hindi/Hinglish/custom question via Ask ATLAS input
   await page.getByTestId("ai-drawer-input").fill("RELIANCE ka RSI aur trend kaise hai?");
   await page.getByTestId("ask-atlas-dock").getByRole("button", { name: "Ask" }).click();
-  await expect(page.getByTestId("ai-structured-report")).toContainText(/RELIANCE/i, { timeout: 10_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/RELIANCE/i, { timeout: 25_000 });
 
   // Collapse Ask ATLAS dock cleanly
   await page.getByTestId("ask-atlas-toggle").click();
@@ -58,8 +58,8 @@ test("Inner /app Observatory runs Analyse Market, Analyse Company, Ask ATLAS Doc
   // Click "Analyse" inside Company Workspace -> verifies TCS technical synthesis & sources render cleanly
   await page.getByTestId("stage-company").getByRole("button", { name: "Analyse" }).click();
   await expect(page.getByTestId("ask-atlas-dock")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("ai-structured-report")).toContainText(/TCS/i, { timeout: 10_000 });
-  await expect(page.getByTestId("ai-structured-report")).toContainText(/RSI\(14\)/i);
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/TCS/i, { timeout: 25_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/RSI\(14\)/i, { timeout: 25_000 });
 
   // Collapse dock before checking remaining stages
   await page.getByTestId("ask-atlas-toggle").click();
