@@ -1,0 +1,9 @@
+# ATLAS Horizon — Architecture & Engineering Decisions (`DECISIONS.md`)
+
+- **DEC-001 (Obsidian Instrument Visual System):** Adopted `#07080D` obsidian / `#11131B` graphite / `#D8B878` champagne / `#8FB4FF` ice / `#E8786B` coral / `#E6A447` amber with **zero green anywhere**, hollow-up / filled-down candles, and mandatory `+`/`−`/`▲`/`▼` directional markers.
+- **DEC-002 (Self-Hosted Typography):** Self-hosted `BodoniModa.woff2` and `InstrumentSans.woff2` under `apps/web/src/fonts/` via `next/font/local` so rendering has zero runtime Google Fonts dependency.
+- **DEC-003 (Personal Mode First + Public Mode Lock):** `PUBLIC_MODE` defaults to `false` for localhost single-user Personal Mode; toggling `PUBLIC_MODE=true` blocks all exchange-derived prices, candles, bhavcopies, and broker endpoints until commercial exchange licences are held.
+- **DEC-004 (ISIN Security Master & Official Bhavcopy Pipeline):** Replaced Yahoo-seeded CSVs with official NSE UDiFF Cash (`BhavCopy_NSE_CM`), NSE Delivery (`sec_bhavdata_full`), NSE Indices (`ind_close_all`), NSE F&O (`BhavCopy_NSE_FO`), and BSE UDiFF Cash (`BhavCopy_BSE_CM`) archives in DuckDB + Parquet (`data/parquet/`), keyed by ISIN.
+- **DEC-005 (SQLite + DuckDB First, PostgreSQL Ready):** Local app state (users, recovery codes, encrypted broker tokens, trails, watchlists, alerts, paper orders) runs on SQLite (`aiosqlite`) while historical bars run on DuckDB + Parquet; PostgreSQL DDL remains supported for future public deployment.
+- **DEC-006 (Broker Adapters — Read-Only Personal Mode):** Official OAuth2 adapters implemented for Upstox v2 and FYERS v3 with daily token-expiry detection and reconnect prompts; zero order placement on real accounts.
+- **DEC-007 (Licence Hygiene):** `cmdk`, `zustand`, `Polars`/`DuckDB` (MIT), `lightweight-charts` & `echarts` (Apache-2.0); zero GPL/AGPL code copied from OpenAlgo/OpenBB.

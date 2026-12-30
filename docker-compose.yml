@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: atlas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: atlas_dev_password
+      POSTGRES_DB: atlas_horizon
+    ports:
+      - "5432:5432"
+    volumes:
+      - atlas_pg_data:/var/lib/postgresql/data
+      - ./infrastructure/database/init_pgvector.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas_horizon"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/deployment/Dockerfile.api
+    container_name: atlas-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ATLAS_ENV: production
+      ATLAS_DATABASE_URL: postgresql+pg8000://atlas:atlas_dev_password@postgres:5432/atlas_horizon
+      ATLAS_SECRET_KEY: ${ATLAS_SECRET_KEY:-change-me-in-production-32-bytes-minimum}
+      ATLAS_ENCRYPTION_KEY: ${ATLAS_ENCRYPTION_KEY:-}
+      ATLAS_DUCKDB_PATH: /app/data/atlas_market.duckdb
+      ATLAS_PARQUET_DIR: /app/data/parquet
+      ATLAS_HISTORICAL_DIR: /app/data/historical
+      ATLAS_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  atlas_pg_data:

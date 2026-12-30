@@ -1,0 +1,118 @@
+/* ATLAS Horizon — "Obsidian Instrument" Design Tokens
+ * Strict rules:
+ * - NO green anywhere (up = Ice #8FB4FF, down = Coral #E8786B, brand/focus = Champagne #D8B878)
+ * - 8 px spacing grid, 14-15 px body, minimum 12 px caption
+ * - Tabular numerals on all financial figures
+ * - Thin hairlines (#252A38) instead of boxed card walls
+ */
+
+:root {
+  --obsidian: #07080D;
+  --graphite: #11131B;
+  --graphite-2: #171A24;
+  --slate: #252A38;
+  --pearl: #F2EFE8;
+  --mist: #9A9FAE;
+  --champagne: #D8B878;
+  --champagne-soft: rgba(216, 184, 120, 0.14);
+  --ice: #8FB4FF;
+  --coral: #E8786B;
+  --amber: #E6A447;
+  --lilac: #B5A0E8;
+  --rose: #E39AB2;
+
+  /* Semantic aliases */
+  --bg-page: var(--obsidian);
+  --bg-surface: var(--graphite);
+  --bg-hover: var(--graphite-2);
+  --border-hairline: var(--slate);
+  --text-primary: var(--pearl);
+  --text-secondary: var(--mist);
+  --accent-brand: var(--champagne);
+  --dir-up: var(--ice);
+  --dir-down: var(--coral);
+  --status-warn: var(--amber);
+
+  /* 8px Spacing Grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Motion (180-300 ms terminal; cinematic only on homepage) */
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-base: 240ms;
+  --dur-panel: 300ms;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--obsidian);
+  color: var(--pearl);
+  font-family: var(--font-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), "Bodoni Moda", Georgia, serif;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--pearl);
+}
+
+.tabular-nums,
+[data-numeric="true"] {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--champagne-soft);
+  color: var(--pearl);
+}
+
+/* Custom thin obsidian scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--obsidian);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--slate);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

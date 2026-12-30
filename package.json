@@ -1,0 +1,13 @@
+{
+  "name": "atlas-horizon",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm --filter @atlas/web dev",
+    "build": "pnpm --filter @atlas/web build",
+    "test": "pnpm --filter @atlas/web test",
+    "test:e2e": "pnpm --filter @atlas/web test:e2e",
+    "lint": "pnpm --filter @atlas/web lint"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

@@ -1,0 +1,85 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from atlas_api.core.config import get_settings
+from atlas_api.core.security import rate_limiter
+from atlas_api.routers import ai, analytics, auth, market, portfolio, ws
+from atlas_infra.database.duckdb_store import duckdb_store
+from atlas_infra.database.session import init_db
+from atlas_providers.base.registry import provider_registry
+from atlas_services.ai.rag import rag_engine
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    from atlas_infra.database.session import get_session_factory
+    from atlas_infra.database.vector_store import upsert_knowledge_embeddings
+
+    await init_db()
+    duckdb_store.sync_historical_csvs_to_parquet()
+    rag_engine.load()
+    chunks = [
+        {"doc_id": c.doc_id, "title": c.title, "layer": c.layer, "source": c.source, "text": c.text}
+        for c in rag_engine._chunks
+    ]
+    if chunks:
+        async with get_session_factory()() as session:
+            await upsert_knowledge_embeddings(session, chunks)
+    yield
+
+
+app = FastAPI(
+    title="ATLAS Horizon API",
+    version="1.0.0",
+    description="Financial Intelligence Environment API with typed MarketDataPoint contracts",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    settings = get_settings()
+    rate_limiter.max_requests = settings.rate_limit_requests
+    rate_limiter.window_seconds = settings.rate_limit_window_seconds
+    client_ip = request.client.host if request.client else "local"
+    allowed, retry_after = rate_limiter.check(client_ip)
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Rate limit exceeded"},
+            headers={"Retry-After": str(retry_after)},
+        )
+    return await call_next(request)
+
+
+@app.get("/api/v1/health")
+async def health():
+    settings = get_settings()
+    prov = provider_registry.get(settings.primary_provider)
+    prov_health = await prov.health_check()
+    return {
+        "status": "OK",
+        "environment": settings.env,
+        "primaryProvider": prov_health.model_dump(),
+        "availableProviders": provider_registry.list_names(),
+        "simulateStale": settings.simulate_stale_provider,
+    }
+
+
+app.include_router(auth.router)
+app.include_router(market.router)
+app.include_router(analytics.router)
+app.include_router(portfolio.router)
+app.include_router(ai.router)
+app.include_router(ws.router)

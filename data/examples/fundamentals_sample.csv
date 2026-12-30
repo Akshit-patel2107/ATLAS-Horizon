@@ -1,0 +1,3 @@
+instrument_id,basis,period,currency,source,published_date,revenue_cr,operating_profit_cr,net_profit_cr,ebitda_cr,interest_expense_cr,total_debt_cr,equity_cr,capital_employed_cr,operating_cash_flow_cr,capex_cr,current_assets_cr,current_liabilities_cr,shares_crores,market_price,dividend_per_share
+NSE:EQ:RELIANCE,CONSOLIDATED,FY26 (Sample Fixture),INR,User CSV Sample Fixture (Illustrative Consolidated Statement),2026-05-15,964000,118000,74500,164000,23000,324000,812000,1136000,152000,98000,348000,264000,676.6,1201.1,10.0
+NSE:EQ:RELIANCE,STANDALONE,FY26 (Sample Fixture),INR,User CSV Sample Fixture (Illustrative Standalone Statement),2026-05-15,542000,71500,46200,94000,14500,210000,538000,748000,88000,42000,215000,158000,676.6,1201.1,10.0

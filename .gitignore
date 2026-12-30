@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.next/
+dist/
+data/atlas_horizon.db*
+data/atlas_market.duckdb*
+data/parquet/
+data/raw/
+.env
+*.log
+playwright-report/
+test-results/

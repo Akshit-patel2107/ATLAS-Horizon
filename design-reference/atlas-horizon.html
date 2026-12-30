@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATLAS Horizon</title>
+<meta name="claude:search" content="A scroll-driven homepage prototype for ATLAS Horizon, a trading terminal. Scrolling dives beneath a midnight-blue horizon where points of light reshape into a price line, candlesticks, market sectors and linked company evidence. Uses illustrative data only.">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ivory:#eef3fb;--ink:#eef3fb}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#050914}
+body{background:#050914;font-family:"Instrument Sans",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+header{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(18px + env(safe-area-inset-top,0px)) 5vw 18px;color:var(--ink)}
+header b{font:400 19px "Bodoni Moda",Georgia,serif;letter-spacing:.42em}
+button,a.go{font:500 14px "Instrument Sans",system-ui,sans-serif;color:inherit;background:none;border:1px solid currentColor;border-radius:40px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+:focus-visible{outline:2px solid #8fbcff;outline-offset:3px}
+.copy{position:fixed;left:5vw;right:5vw;top:calc(12vh + 30px);z-index:1;color:var(--ivory);pointer-events:none;max-width:560px}
+.copy.day{color:var(--ink)}
+h1,h2{font-family:"Bodoni Moda",Georgia,serif;font-weight:400;line-height:1;letter-spacing:-.015em}
+h1{font-size:clamp(42px,7.4vw,108px);width:min(90vw,900px)}
+h2{font-size:clamp(34px,4.4vw,64px)}
+p{font-size:clamp(15px,1.3vw,18px);line-height:1.55;margin-top:18px;max-width:34ch}
+.copy a.go{margin-top:22px;pointer-events:auto}
+.spacer{height:150vh}
+footer{position:fixed;left:5vw;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2;font-size:12px;color:var(--ivory);opacity:.75}
+nav{position:fixed;right:14px;top:35%;z-index:2;display:flex;flex-direction:column;gap:4px}
+nav button{border:0;padding:8px 4px;color:#7f9cc9}
+nav button i{display:block;width:12px;height:1px;background:currentColor;margin-left:auto;transition:width .4s}
+nav button[aria-current=true] i{width:30px;height:2px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<header><b>ATLAS</b><button id="skip">Skip to terminal</button></header>
+<main>
+<section class="copy day"><h1>The world moves on information</h1><p>See the market. Understand it. Trade smarter.</p></section>
+<section class="copy"><h2>Every move begins as a signal</h2><p>One price, traced through time. Scroll and watch it take shape.</p></section>
+<section class="copy"><h2>Signals become structure</h2><p>Open, high, low and close, with volume underneath. Hollow candles rose. Filled candles fell.</p></section>
+<section class="copy"><h2>Structure becomes a market</h2><p>Companies gather into sectors, so you can see where strength is broad and where it is narrow.</p></section>
+<section class="copy"><h2>Evidence, connected</h2><p>ATLAS AI is designed to link price, financial statements, news and risk, and show what each conclusion rests on.</p></section>
+<section class="copy day"><h2>The market is complex. Understanding it shouldn’t be.</h2><a class="go" id="open" href="#">Open ATLAS Horizon</a><p id="note" role="status"></p></section>
+</main>
+<nav aria-label="Chapters"></nav>
+<footer>Illustrative data, not market prices</footer>
+<div id="track"></div>
+<script>
+const TERMINAL_URL="";
+const c=document.getElementById('c'),g=c.getContext('2d');
+const copy=[...document.querySelectorAll('.copy')],nav=document.querySelector('nav'),track=document.getElementById('track');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,N,shapes,P=[],p=0,mx=0,my=0;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const gauss=()=>(rnd()+rnd()+rnd()-1.5)/1.5;
+const walk=(n,v)=>{let y=0,a=[];for(let i=0;i<n;i++){y+=(rnd()-.47)*v;a.push(y)}const lo=Math.min(...a),hi=Math.max(...a);return a.map(q=>(q-lo)/(hi-lo))};
+const ridges=[walk(90,1),walk(90,1),walk(90,1)],line=walk(120,1);
+const candles=(()=>{let prev=.2;return Array.from({length:26},(_,i)=>{const cl=Math.max(.05,Math.min(.95,prev+(rnd()-.42)*.2)),o=prev;prev=cl;return{o,c:cl,h:Math.max(o,cl)+rnd()*.07,l:Math.min(o,cl)-rnd()*.07,v:.25+rnd()*.75}})})();
+const sectors=[['Banks',.2],['Technology',.19],['Energy',.15],['Health',.13],['Industry',.13],['Consumer',.12],['Materials',.08]];
+const evidence=[['Price',-.36,-.32],['Financials',.36,-.3],['News',-.34,.32],['Risk',.34,.33]];
+let box;
+function build(){
+ seed=99;const m=W<760;
+ box=m?{x:W*.07,y:H*.47,w:W*.82,h:H*.43}:{x:W*.42,y:H*.2,w:W*.5,h:H*.66};
+ const at=(u,v)=>[box.x+u*box.w,box.y+v*box.h];
+ const S=[[],[],[],[],[],[]];
+ for(let i=0;i<N;i++){
+  const k=i/N,r=rnd();
+  {const u=rnd(),spread=gauss()*(.02+u*u*.2),strand=Math.sin(u*9+(i%7))*.025*u;
+   S[0].push(r<.7?[W*(m?u:.2+u*.85),H*(.74-Math.pow(u,2.2)*(m?.28:.52)+spread+strand),0]:[rnd()*W,H*(.72+Math.pow(rnd(),2)*.28),0]);}
+  {const f=k*(line.length-1),a=f|0,b=Math.min(a+1,line.length-1),v=line[a]+(line[b]-line[a])*(f-a);
+   S[1].push([...at(k,.9-v*.75+gauss()*(r<.85?.004:.07)),0]);}
+  {const j=i%candles.length,d=candles[j],cw=1/candles.length,y=v=>.74-v*.68,up=d.c>=d.o;let u=(j+.5)*cw,v,t=up?0:1;
+   if(r<.14)v=y(d.l+rnd()*(d.h-d.l));
+   else if(r<.8){const a=y(Math.max(d.o,d.c)),b=y(Math.min(d.o,d.c));let ex=rnd()-.5,ey=rnd();
+     if(up){if(rnd()<.5)ex=rnd()<.5?-.5:.5;else ey=rnd()<.5?0:1}u+=ex*cw*.65;v=a+(b-a)*ey}
+   else{u+=(rnd()-.5)*cw*.65;v=1-rnd()*d.v*.18}
+   S[2].push([...at(u,v),t]);}
+  {let q=rnd(),j=0;while(j<6&&q>sectors[j][1]){q-=sectors[j][1];j++}
+   const a=j/7*6.283-1.57,cx=.5+(j?Math.cos(a)*.38:0),cy=.5+(j?Math.sin(a)*.38:0);
+   const z=rnd()*2-1,th=rnd()*6.283,s=Math.sqrt(1-z*z),R=Math.min(box.w,box.h)*Math.sqrt(sectors[j][1])*.3;
+   const [x,y]=at(cx,cy);S[3].push([x,y,j==2?1:0,s*Math.cos(th)*R,z*R,s*Math.sin(th)*R]);}
+  {const e=evidence[i%4],R=Math.min(box.w,box.h);let u=.5,v=.5,t=i%4==3?1:0,dx=0,dy=0,dz=0;
+   if(r<.35){const th=rnd()*6.283,q=Math.sqrt(rnd())*R*.1;dx=Math.cos(th)*q;dy=Math.sin(th)*q;t=0}
+   else if(r<.62){u+=e[1];v+=e[2];const th=rnd()*6.283;dx=Math.cos(th)*R*.06;dy=Math.sin(th)*R*.06}
+   else{const f=rnd();u+=e[1]*f;v+=e[2]*f;dy=Math.sin(f*3.14)*gauss()*14}
+   const [x,y]=at(u,v);S[4].push([x+dx,y+dy,t,dz]);}
+  {const u=rnd();S[5].push(r<.6?[u*W,H*.75+gauss()*3,0]:[W*.5+Math.cos(3.14+u*3.14)*W*.22,H*.75+Math.sin(3.14+u*3.14)*Math.min(W*.22,H*.25)+gauss()*5,0]);}
+ }
+ shapes=S;
+}
+function size(){
+ const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+ N=W<760?1800:4200;P=Array.from({length:N},(_,i)=>({d:(i*.618)%1}));build();
+}
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>v*v*(3-2*v),mix=(a,b,t)=>a+(b-a)*t;
+function pos(s,i,time){const q=shapes[s][i];let x=q[0],y=q[1];
+ if(s==3){const a=time*.2;x+=q[3]*Math.cos(a)+q[5]*Math.sin(a);y+=q[4]}
+ if(s==0){x+=Math.sin(time*.6+i)*3;y+=Math.sin(time*.8+x*.012)*6}
+ return[x,y,q[2]]}
+function land(wl,alpha){
+ if(alpha<=0)return;g.globalAlpha=alpha;
+ const sx=W*.72+mx*8,sy=wl-H*.2;g.strokeStyle='#8fbcff';g.lineWidth=1;
+ for(let r=0;r<3;r++){g.beginPath();g.arc(sx,sy,H*(.11+r*.035),0,6.283);g.globalAlpha=alpha*(r?.25:.8);g.stroke()}
+ ['#1a2a4a','#121f39','#0b1429'].forEach((col,j)=>{
+  const a=ridges[j],top=H*(.2-j*.05);g.globalAlpha=alpha;
+  const f=g.createLinearGradient(0,wl-top,0,wl);f.addColorStop(0,col);f.addColorStop(1,'#070d1c');g.fillStyle=f;
+  g.beginPath();g.moveTo(-30,wl);a.forEach((v,i)=>g.lineTo(-30+i/(a.length-1)*(W+60)+mx*(j+1)*6,wl-v*top-6));g.lineTo(W+30,wl);g.fill()});
+ g.globalAlpha=1;
+}
+function label(t,x,y,a){g.globalAlpha=a;g.font='500 13px "Instrument Sans",sans-serif';g.textAlign='center';g.fillStyle='#eef3fb';g.fillText(t,x,y)}
+function draw(ms){
+ const time=still?0:ms/1000,span=track.offsetHeight-H;
+ const target=clamp(scrollY/span)*5;p=still?Math.round(target):p+(target-p)*.09;
+ const i0=Math.min(4,p|0),f=p-i0;
+ const wl=p<1?mix(H*.74,-40,ease(clamp(p*1.3))):p>4?mix(-40,H*.75,ease(clamp((p-4)*1.3-.15))):-40;
+ g.globalAlpha=1;g.fillStyle='#050914';g.fillRect(0,0,W,H);
+ land(wl,p<1?1:p>4?clamp((p-4.4)*2):0);
+ const sea=g.createLinearGradient(0,Math.max(wl,0),0,H);sea.addColorStop(0,'#0b1730');sea.addColorStop(1,'#03050c');
+ g.fillStyle=sea;g.fillRect(0,wl,W,H-wl);
+ g.globalCompositeOperation='lighter';
+ for(let i=0;i<N;i++){
+  const t=ease(clamp((f-.2-P[i].d*.25)/.4)),a=pos(i0,i,time),b=pos(i0+1,i,time);
+  const swirl=Math.sin(t*3.14)*(P[i].d-.5)*140;
+  const x=mix(a[0],b[0],t)+swirl+mx*(P[i].d*14-7),y=mix(a[1],b[1],t)+swirl*.6+my*(P[i].d*10-5);
+  const tone=t<.5?a[2]:b[2],deep=y>wl,s=i%97==0?2.6:i%9==0?1.8:1.15;
+  g.globalAlpha=i%97==0?1:.4+P[i].d*.5;
+  g.fillStyle=tone?'#e8b76a':i%23==0?'#f3d29a':i%4?'#8fbcff':'#eef5ff';
+  g.fillRect(x,y,s,s);
+ }
+ g.globalCompositeOperation='source-over';
+ const near=n=>clamp(1-Math.abs(p-n)*3);
+ const L=(n,u,v,t)=>near(n)&&label(t,box.x+u*box.w,box.y+v*box.h,near(n));
+ sectors.forEach((s,j)=>{const a=j/7*6.283-1.57;L(3,.5+(j?Math.cos(a)*.38:0),.5+(j?Math.sin(a)*.38:0)+Math.sqrt(s[1])*.3+.035,s[0])});
+ evidence.forEach(e=>L(4,.5+e[1],.5+e[2]+.12,e[0]));L(4,.5,.66,'Company');
+ g.globalAlpha=1;
+ copy.forEach((el,n)=>{const o=clamp(1.6-Math.abs(p-n)*3.6);el.style.opacity=o;el.style.transform=`translateY(${(n-p)*50}px)`;const a=el.querySelector('a');if(a)a.style.pointerEvents=o>.5?'auto':'none'});
+ document.querySelector('header').style.color='#eef3fb';
+ [...nav.children].forEach((b,n)=>b.setAttribute('aria-current',n==Math.round(p)));
+ requestAnimationFrame(draw);
+}
+const go=n=>scrollTo({top:n/5*(track.offsetHeight-innerHeight),behavior:still?'auto':'smooth'});
+for(let n=0;n<6;n++){const s=document.createElement('div');s.className='spacer';track.append(s);
+ const b=document.createElement('button');b.setAttribute('aria-label','Chapter '+(n+1));b.innerHTML='<i></i>';b.onclick=()=>go(n);nav.append(b)}
+document.getElementById('skip').onclick=()=>go(5);
+const open=document.getElementById('open');
+open.onclick=e=>{if(!TERMINAL_URL){e.preventDefault();document.getElementById('note').textContent='The terminal link isn’t connected in this prototype.'}};
+if(TERMINAL_URL)open.href=TERMINAL_URL;
+open.onfocus=()=>go(5);
+addEventListener('resize',size);
+addEventListener('pointermove',e=>{if(!still){mx=e.clientX/W-.5;my=e.clientY/H-.5}});
+size();requestAnimationFrame(draw);
+</script>
+</body>
+</html>

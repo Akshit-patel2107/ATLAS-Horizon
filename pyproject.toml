@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlas-horizon"
+version = "0.1.0"
+description = "ATLAS Horizon — Financial Intelligence Environment (Backend & Quantitative Engine)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+  "pydantic>=2.9.0",
+  "pydantic-settings>=2.5.0",
+  "duckdb>=1.1.0",
+  "sqlalchemy>=2.0.35",
+  "greenlet>=3.1.0",
+  "aiosqlite>=0.20.0",
+  "pg8000>=1.31.0",
+  "httpx>=0.27.0",
+  "cryptography>=43.0.0",
+  "pyjwt>=2.9.0",
+  "argon2-cffi>=23.1.0",
+  "numpy>=2.0.0",
+  "pandas>=2.2.0",
+  "python-multipart>=0.0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+]
+
+[tool.setuptools]
+packages = [
+  "atlas_api",
+  "atlas_api.core",
+  "atlas_api.routers",
+  "atlas_services",
+  "atlas_services.instruments",
+  "atlas_services.market_data",
+  "atlas_services.analytics",
+  "atlas_services.indicators",
+  "atlas_services.scanners",
+  "atlas_services.fundamentals",
+  "atlas_services.derivatives",
+  "atlas_services.portfolio",
+  "atlas_services.risk",
+  "atlas_services.execution",
+  "atlas_services.backtesting",
+  "atlas_services.research",
+  "atlas_services.ai",
+  "atlas_providers",
+  "atlas_providers.base",
+  "atlas_providers.synthetic",
+  "atlas_providers.csv",
+  "atlas_providers.public",
+  "atlas_providers.broker",
+  "atlas_providers.licensed",
+  "atlas_infra",
+  "atlas_infra.database",
+  "atlas_infra.cache",
+  "atlas_infra.monitoring",
+]
+
+[tool.setuptools.package-dir]
+"atlas_api" = "apps/api/atlas_api"
+"atlas_api.core" = "apps/api/atlas_api/core"
+"atlas_api.routers" = "apps/api/atlas_api/routers"
+"atlas_services" = "services"
+"atlas_services.instruments" = "services/instruments"
+"atlas_services.market_data" = "services/market-data"
+"atlas_services.analytics" = "services/analytics"
+"atlas_services.indicators" = "services/indicators"
+"atlas_services.scanners" = "services/scanners"
+"atlas_services.fundamentals" = "services/fundamentals"
+"atlas_services.derivatives" = "services/derivatives"
+"atlas_services.portfolio" = "services/portfolio"
+"atlas_services.risk" = "services/risk"
+"atlas_services.execution" = "services/execution"
+"atlas_services.backtesting" = "services/backtesting"
+"atlas_services.research" = "services/research"
+"atlas_services.ai" = "services/ai"
+"atlas_providers" = "providers"
+"atlas_providers.base" = "providers/base"
+"atlas_providers.synthetic" = "providers/synthetic"
+"atlas_providers.csv" = "providers/csv"
+"atlas_providers.public" = "providers/public"
+"atlas_providers.broker" = "providers/broker"
+"atlas_providers.licensed" = "providers/licensed"
+"atlas_infra" = "infrastructure"
+"atlas_infra.database" = "infrastructure/database"
+"atlas_infra.cache" = "infrastructure/cache"
+"atlas_infra.monitoring" = "infrastructure/monitoring"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]

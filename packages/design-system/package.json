@@ -1,0 +1,9 @@
+{
+  "name": "@atlas/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/tokens.css",
+  "exports": {
+    "./tokens.css": "./src/tokens.css"
+  }
+}
