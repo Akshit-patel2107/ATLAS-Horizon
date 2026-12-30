@@ -1,37 +1,34 @@
-/* ATLAS Horizon — "Obsidian Instrument" Design Tokens
+/* ATLAS Horizon — Void / Ivory Research Observatory Design Tokens
  * Strict rules:
- * - NO green anywhere (up = Ice #8FB4FF, down = Coral #E8786B, brand/focus = Champagne #D8B878)
+ * - NO green anywhere (gains = Ivory #EEEAE4 + ▲, losses = Clay #B8796A + ▼, brand/focus = Amber #B99C72)
  * - 8 px spacing grid, 14-15 px body, minimum 12 px caption
  * - Tabular numerals on all financial figures
- * - Thin hairlines (#252A38) instead of boxed card walls
+ * - Thin warm hairlines (rgba(238,234,228,0.14) / #2C2B28) instead of boxed card walls
  */
 
 :root {
-  --obsidian: #07080D;
-  --graphite: #11131B;
-  --graphite-2: #171A24;
-  --slate: #252A38;
-  --pearl: #F2EFE8;
-  --mist: #9A9FAE;
-  --champagne: #D8B878;
-  --champagne-soft: rgba(216, 184, 120, 0.14);
-  --ice: #8FB4FF;
-  --coral: #E8786B;
-  --amber: #E6A447;
-  --lilac: #B5A0E8;
-  --rose: #E39AB2;
+  --void: #0D0D0D;
+  --surface: #151515;
+  --surface-2: #1C1C1C;
+  --line-subtle: #2C2B28;
+  --ivory: #EEEAE4;
+  --ash: #8A8782;
+  --amber: #B99C72;
+  --amber-soft: rgba(185, 156, 114, 0.16);
+  --clay: #B8796A;
+  --caution: #D4A857;
 
   /* Semantic aliases */
-  --bg-page: var(--obsidian);
-  --bg-surface: var(--graphite);
-  --bg-hover: var(--graphite-2);
-  --border-hairline: var(--slate);
-  --text-primary: var(--pearl);
-  --text-secondary: var(--mist);
-  --accent-brand: var(--champagne);
-  --dir-up: var(--ice);
-  --dir-down: var(--coral);
-  --status-warn: var(--amber);
+  --bg-page: var(--void);
+  --bg-surface: var(--surface);
+  --bg-hover: var(--surface-2);
+  --border-hairline: var(--line-subtle);
+  --text-primary: var(--ivory);
+  --text-secondary: var(--ash);
+  --accent-brand: var(--amber);
+  --dir-up: var(--ivory);
+  --dir-down: var(--clay);
+  --status-warn: var(--caution);
 
   /* 8px Spacing Grid */
   --space-1: 4px;
@@ -44,7 +41,7 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Motion (180-300 ms terminal; cinematic only on homepage) */
+  /* Motion */
   --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 180ms;
   --dur-base: 240ms;
@@ -59,9 +56,9 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--obsidian);
-  color: var(--pearl);
-  font-family: var(--font-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--void);
+  color: var(--ivory);
+  font-family: var(--font-sans), "Instrument Sans", "Inter Tight", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -72,11 +69,11 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-display), "Bodoni Moda", Georgia, serif;
+  font-family: var(--font-display), "Bodoni Moda", "Instrument Serif", Georgia, serif;
   font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-  color: var(--pearl);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--ivory);
 }
 
 .tabular-nums,
@@ -86,25 +83,24 @@ h3,
 }
 
 :focus-visible {
-  outline: 2px solid var(--champagne);
+  outline: 2px solid var(--amber);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--champagne-soft);
-  color: var(--pearl);
+  background: var(--amber-soft);
+  color: var(--ivory);
 }
 
-/* Custom thin obsidian scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--obsidian);
+  background: var(--void);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--slate);
+  background: var(--line-subtle);
   border-radius: 3px;
 }
 

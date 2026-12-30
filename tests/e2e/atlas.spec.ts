@@ -1,22 +1,22 @@
 import { expect, test } from "@playwright/test";
 
-test("Homepage showcases product hero chart, interactive radar demo, FAQ, and links to terminal", async ({ page }) => {
+test("Homepage showcases Void/Ivory dot-matrix Bloom/Orb/Horizon artwork, interactive chart & radar, and links to observatory terminal", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Prove or disprove your market reason, backed by primary records.")).toBeVisible();
+  await expect(page.getByText(/Markets don.?t guess/i)).toBeVisible();
   await expect(page.getByTestId("home-hero-section")).toBeVisible();
   await expect(page.getByTestId("atlas-price-chart")).toBeVisible();
   await expect(page.getByTestId("home-radar-demo")).toBeVisible();
   await expect(page.getByText(/Frequently Asked Questions/i)).toBeVisible();
 
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(7, 8, 13)");
+  expect(bg).toBe("rgb(13, 13, 13)");
 
   await page.getByTestId("skip-to-terminal").click();
   await expect(page).toHaveURL(/\/app/);
   await expect(page.getByTestId("atlas-app-shell")).toBeVisible({ timeout: 15_000 });
 });
 
-test("Obsidian Precision Terminal loads Today, Universe Treemap, Company Multi-Pane Chart + ATLAS Read, Research Lab, Theses, Journal & Forecast without errors", async ({ page }) => {
+test("Inner /app Observatory runs Investigation Trail, Orbit Switcher, Radial Radar, Multi-Pane Chart + ATLAS Read & Ask ATLAS Dock without errors", async ({ page }) => {
   const consoleErrors: string[] = [];
   const failedReqs: string[] = [];
   page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
@@ -24,6 +24,13 @@ test("Obsidian Precision Terminal loads Today, Universe Treemap, Company Multi-P
 
   await page.goto("/app");
   await expect(page.getByTestId("stage-today")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("investigation-trail")).toBeVisible();
+  await expect(page.getByTestId("orbit-switcher")).toBeVisible();
+
+  // Toggle Bottom Ask ATLAS dock
+  await page.getByTestId("ask-atlas-toggle").click();
+  await expect(page.getByTestId("ask-atlas-dock")).toBeVisible();
+  await page.getByTestId("ask-atlas-toggle").click();
 
   // Ctrl+K search -> TCS
   await page.keyboard.press("Control+k");
@@ -37,8 +44,13 @@ test("Obsidian Precision Terminal loads Today, Universe Treemap, Company Multi-P
   await expect(page.getByTestId("chart-ohlc-legend")).toBeVisible();
   await expect(page.getByTestId("evidence-drawer")).toBeVisible();
 
-  // Navigate inner screens and verify none are blank!
-  for (const st of ["universe", "radar", "derivatives", "portfolio", "theses", "journal", "forecast", "research", "intelligence", "settings"]) {
+  // Radial Radar check
+  await page.getByTestId("stage-btn-radar").click();
+  await expect(page.getByTestId("stage-radar")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("radar-radial-field")).toBeVisible();
+
+  // Navigate remaining orbit screens and verify none are blank!
+  for (const st of ["universe", "derivatives", "portfolio", "theses", "journal", "forecast", "research", "intelligence", "settings"]) {
     await page.getByTestId(`stage-btn-${st}`).click();
     await expect(page.getByTestId(`stage-${st}`)).toBeVisible({ timeout: 10_000 });
   }

@@ -57,16 +57,16 @@ export interface AtlasChartProps {
   onChartClickPrice?: (price: number, timestamp: string) => void;
 }
 
-const OBSIDIAN_BG = "#07080D";
-const MIST_TEXT = "#9A9FAE";
-const SLATE_HAIRLINE = "#252A38";
-const GRID_LINE = "#151822";
-const ICE_UP = "#8FB4FF";
-const CORAL_DOWN = "#E8786B";
-const CHAMPAGNE = "#D8B878";
-const LILAC = "#B5A0E8";
-const AMBER = "#E6A447";
-const PEARL = "#F2EFE8";
+const OBSIDIAN_BG = "#0D0D0D";
+const MIST_TEXT = "#8A8782";
+const SLATE_HAIRLINE = "#2C2B28";
+const GRID_LINE = "#181818";
+const ICE_UP = "#EEEAE4";
+const CORAL_DOWN = "#B8796A";
+const CHAMPAGNE = "#B99C72";
+const LILAC = "#A89E96";
+const AMBER = "#D4A857";
+const PEARL = "#EEEAE4";
 
 function toChartTime(iso: string): Time {
   // Normalize daily ISO date YYYY-MM-DD cleanly so Lightweight Charts shows exact trading dates with zero holiday gaps
@@ -185,8 +185,8 @@ export function AtlasChart({
       rightPriceScale: { borderColor: SLATE_HAIRLINE, minimumWidth: 74 },
       timeScale: { borderColor: SLATE_HAIRLINE, timeVisible: false, secondsVisible: false },
       crosshair: {
-        vertLine: { color: "rgba(216, 184, 120, 0.55)", width: 1 as const },
-        horzLine: { color: "rgba(216, 184, 120, 0.55)", width: 1 as const },
+        vertLine: { color: "rgba(185, 156, 114, 0.55)", width: 1 as const },
+        horzLine: { color: "rgba(185, 156, 114, 0.55)", width: 1 as const },
       },
     };
 
@@ -208,8 +208,8 @@ export function AtlasChart({
     } else if (chartType === "area") {
       mainSeries = chart.addSeries(AreaSeries, {
         lineColor: ICE_UP,
-        topColor: "rgba(143, 180, 255, 0.22)",
-        bottomColor: "rgba(143, 180, 255, 0.01)",
+        topColor: "rgba(238, 234, 228, 0.18)",
+        bottomColor: "rgba(238, 234, 228, 0.01)",
         lineWidth: 2,
       });
       mainSeries.setData(normalizedCandles.map((c) => ({ time: toChartTime(c.timestamp), value: c.close })));
@@ -217,11 +217,11 @@ export function AtlasChart({
       mainSeries = chart.addSeries(BaselineSeries, {
         baseValue: { type: "price", price: normalizedCandles[0].close },
         topLineColor: ICE_UP,
-        topFillColor1: "rgba(143, 180, 255, 0.22)",
-        topFillColor2: "rgba(143, 180, 255, 0.02)",
+        topFillColor1: "rgba(238, 234, 228, 0.18)",
+        topFillColor2: "rgba(238, 234, 228, 0.02)",
         bottomLineColor: CORAL_DOWN,
-        bottomFillColor1: "rgba(232, 120, 107, 0.02)",
-        bottomFillColor2: "rgba(232, 120, 107, 0.22)",
+        bottomFillColor1: "rgba(184, 121, 106, 0.02)",
+        bottomFillColor2: "rgba(184, 121, 106, 0.22)",
       });
       mainSeries.setData(normalizedCandles.map((c) => ({ time: toChartTime(c.timestamp), value: c.close })));
     } else if (chartType === "ohlc") {
@@ -280,7 +280,7 @@ export function AtlasChart({
         normalizedCandles.map((c) => ({
           time: toChartTime(c.timestamp),
           value: c.volume,
-          color: c.close >= c.open ? "rgba(143, 180, 255, 0.28)" : "rgba(232, 120, 107, 0.28)",
+          color: c.close >= c.open ? "rgba(238, 234, 228, 0.24)" : "rgba(184, 121, 106, 0.28)",
         }))
       );
     }
@@ -312,8 +312,8 @@ export function AtlasChart({
             .map((c, i) => (rsi14.values[i] !== null && rsi14.values[i] !== undefined ? { time: toChartTime(c.timestamp), value: rsi14.values[i] as number } : null))
             .filter((x): x is { time: Time; value: number } => x !== null)
         );
-        rs.createPriceLine({ price: 70, color: "rgba(232,120,107,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-        rs.createPriceLine({ price: 30, color: "rgba(143,180,255,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+        rs.createPriceLine({ price: 70, color: "rgba(184,121,106,0.38)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+        rs.createPriceLine({ price: 30, color: "rgba(238,234,228,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
       } else if (showSubPane === "macd" && macd?.ready) {
         const ml = subChart.addSeries(LineSeries, { color: CHAMPAGNE, lineWidth: 1, lastValueVisible: true });
         ml.setData(
@@ -415,23 +415,23 @@ export function AtlasChart({
   const chgPct = bar && prevBar && prevBar.close > 0 ? ((bar.close / prevBar.close) - 1) * 100 : 0;
 
   return (
-    <div className="border border-[#252A38] bg-[#07080D]">
+    <div className="border border-[#2C2B28] bg-[#0D0D0D]">
       {/* Synced Crosshair OHLCV Legend Bar */}
       {bar && (
         <div
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#252A38] px-3 py-1.5 text-[12px] tabular-nums"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#2C2B28] px-3 py-1.5 text-[12px] tabular-nums"
           data-testid="chart-ohlc-legend"
         >
-          <strong className="font-medium text-[#F2EFE8]">{symbolLabel}</strong>
-          <span className="text-[#9A9FAE]">O <span className="text-[#F2EFE8]">{formatINR(bar.open)}</span></span>
-          <span className="text-[#9A9FAE]">H <span className="text-[#F2EFE8]">{formatINR(bar.high)}</span></span>
-          <span className="text-[#9A9FAE]">L <span className="text-[#F2EFE8]">{formatINR(bar.low)}</span></span>
-          <span className="text-[#9A9FAE]">C <span className="text-[#F2EFE8]">{formatINR(bar.close)}</span></span>
-          <span className={chgPct >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}>
+          <strong className="font-medium text-[#EEEAE4]">{symbolLabel}</strong>
+          <span className="text-[#8A8782]">O <span className="text-[#EEEAE4]">{formatINR(bar.open)}</span></span>
+          <span className="text-[#8A8782]">H <span className="text-[#EEEAE4]">{formatINR(bar.high)}</span></span>
+          <span className="text-[#8A8782]">L <span className="text-[#EEEAE4]">{formatINR(bar.low)}</span></span>
+          <span className="text-[#8A8782]">C <span className="text-[#EEEAE4]">{formatINR(bar.close)}</span></span>
+          <span className={chgPct >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>
             {chgPct >= 0 ? "▲" : "▼"} {formatPercentChange(chgPct)}
           </span>
-          <span className="text-[#9A9FAE]">Vol {bar.volume > 0 ? bar.volume.toLocaleString("en-IN") : "N/A (Index)"}</span>
-          <span className="ml-auto font-mono text-[12px] text-[#9A9FAE]">
+          <span className="text-[#8A8782]">Vol {bar.volume > 0 ? bar.volume.toLocaleString("en-IN") : "N/A (Index)"}</span>
+          <span className="ml-auto font-mono text-[12px] text-[#8A8782]">
             {bar.timestamp.slice(0, 10)} · {chartType === "heikin_ashi" ? "Heikin-Ashi (Derived)" : "Daily EOD"}
           </span>
         </div>
@@ -441,14 +441,14 @@ export function AtlasChart({
         ref={mainContainerRef}
         data-testid="atlas-price-chart"
         style={{ width: "100%", height: `${mainHeight}px` }}
-        aria-label="Interactive Obsidian financial price chart"
+        aria-label="Interactive ATLAS financial price chart"
       />
 
       {hasSubPane && (
-        <div className="border-t border-[#252A38]">
-          <div className="flex items-center justify-between px-3 py-1 text-[12px] text-[#9A9FAE]">
+        <div className="border-t border-[#2C2B28]">
+          <div className="flex items-center justify-between px-3 py-1 text-[12px] text-[#8A8782]">
             <span>{showSubPane === "rsi" ? "RSI (14) — Synced Oscillator Pane" : "MACD (12, 26, 9) — Synced Pane"}</span>
-            <span className="text-[11px] text-[#9A9FAE]">TradingView Lightweight Charts (Apache-2.0)</span>
+            <span className="text-[11px] text-[#8A8782]">TradingView Lightweight Charts (Apache-2.0)</span>
           </div>
           <div ref={subContainerRef} style={{ width: "100%", height: `${subHeight - 24}px` }} aria-label="Indicator sub-pane" />
         </div>

@@ -19,7 +19,7 @@ const bodoniModa = localFont({
 export const metadata: Metadata = {
   title: "ATLAS Horizon — See the market. Understand it. Trade smarter.",
   description:
-    "Obsidian Instrument financial intelligence and market research environment for Indian markets (NSE & BSE).",
+    "Institutional Financial Intelligence & Research Observatory for Indian markets (NSE & BSE).",
 };
 
 export default function RootLayout({
@@ -29,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${instrumentSans.variable} ${bodoniModa.variable}`}>
-      <body style={{ backgroundColor: "#07080D", color: "#F2EFE8" }}>{children}</body>
+      <body style={{ backgroundColor: "#0D0D0D", color: "#EEEAE4" }}>{children}</body>
     </html>
   );
 }

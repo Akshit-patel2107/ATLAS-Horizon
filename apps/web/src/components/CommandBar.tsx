@@ -76,57 +76,57 @@ export function CommandBar({ onAskAi }: { onAskAi: (q: string) => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#07080D]/80 px-4 pt-14"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0D0D0D]/80 px-4 pt-14"
       role="dialog"
       aria-modal="true"
       aria-label="ATLAS Command Bar"
       data-testid="command-palette-dialog"
       onClick={(e) => { if (e.target === e.currentTarget) setCommandOpen(false); }}
     >
-      <div className="cmdk-root w-full max-w-2xl overflow-hidden rounded-[3px] border border-[#252A38] bg-[#11131B]">
+      <div className="cmdk-root w-full max-w-2xl overflow-hidden rounded-[3px] border border-[#2C2B28] bg-[#151515]">
         <Command shouldFilter={false}>
-          <div className="flex items-center gap-3 border-b border-[#252A38] px-3 py-2.5">
-            <span className="font-mono text-[12px] text-[#D8B878]">⌘K</span>
+          <div className="flex items-center gap-3 border-b border-[#2C2B28] px-3 py-2.5">
+            <span className="font-mono text-[12px] text-[#B99C72]">⌘K</span>
             <Command.Input
               autoFocus
               value={query}
               onValueChange={setQuery}
               placeholder="Search ISIN, NSE/BSE symbol, screen, or Ask ATLAS..."
-              className="w-full bg-transparent text-[14px] text-[#F2EFE8] placeholder:text-[#9A9FAE]"
+              className="w-full bg-transparent text-[14px] text-[#EEEAE4] placeholder:text-[#8A8782]"
               data-testid="command-palette-input"
             />
-            <button type="button" onClick={() => setCommandOpen(false)} className="rounded-[2px] border border-[#252A38] px-1.5 py-0.5 font-mono text-[12px] text-[#9A9FAE]">ESC</button>
+            <button type="button" onClick={() => setCommandOpen(false)} className="rounded-[2px] border border-[#2C2B28] px-1.5 py-0.5 font-mono text-[12px] text-[#8A8782]">ESC</button>
           </div>
 
           <Command.List className="max-h-[420px] overflow-y-auto p-1.5 text-[13px]">
             {query.trim().length > 2 && (
-              <Command.Group heading="Ask ATLAS Intelligence" className="px-2 py-1 text-[12px] text-[#9A9FAE]">
+              <Command.Group heading="Ask ATLAS Intelligence" className="px-2 py-1 text-[12px] text-[#8A8782]">
                 <Command.Item
                   value={`ai:${query}`}
                   onSelect={() => { const q = query.trim(); setCommandOpen(false); onAskAi(q); }}
-                  className="mt-1 flex cursor-pointer items-center justify-between rounded-[3px] border border-[#D8B878]/40 bg-[#171A24] px-3 py-2 text-[#F2EFE8]"
+                  className="mt-1 flex cursor-pointer items-center justify-between rounded-[3px] border border-[#B99C72]/40 bg-[#1C1C1C] px-3 py-2 text-[#EEEAE4]"
                 >
                   <span>Ask ATLAS: &ldquo;{query.trim()}&rdquo;</span>
-                  <span className="font-mono text-[12px] text-[#D8B878]">Enter ↵</span>
+                  <span className="font-mono text-[12px] text-[#B99C72]">Enter ↵</span>
                 </Command.Item>
               </Command.Group>
             )}
 
-            <Command.Group heading={searching ? "Searching 7,529 ISINs…" : "Instruments (ISIN · NSE · BSE)"} className="px-2 py-1 text-[12px] text-[#9A9FAE]">
-              {publicMode && <div className="px-2 py-1.5 text-[12px] text-[#E6A447]">PUBLIC mode: Exchange search paused until licensed feed.</div>}
+            <Command.Group heading={searching ? "Searching 7,529 ISINs…" : "Instruments (ISIN · NSE · BSE)"} className="px-2 py-1 text-[12px] text-[#8A8782]">
+              {publicMode && <div className="px-2 py-1.5 text-[12px] text-[#D4A857]">PUBLIC mode: Exchange search paused until licensed feed.</div>}
               {!publicMode && results.map((item) => (
                 <Command.Item
                   key={item.isin}
                   value={item.isin}
                   onSelect={() => { setStage("company", item.isin, item.symbol); setCommandOpen(false); }}
-                  className="flex cursor-pointer items-center justify-between rounded-[3px] px-2.5 py-1.5 text-[#F2EFE8] hover:bg-[#171A24]"
+                  className="flex cursor-pointer items-center justify-between rounded-[3px] px-2.5 py-1.5 text-[#EEEAE4] hover:bg-[#1C1C1C]"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[13px] font-medium text-[#D8B878]">{item.symbol}</span>
+                    <span className="font-mono text-[13px] font-medium text-[#B99C72]">{item.symbol}</span>
                     <span className="text-[13px]">{item.name}</span>
                     {item.hasFno && <StatusBadge status="eod" label="F&O" />}
                   </div>
-                  <div className="flex items-center gap-2 font-mono text-[12px] text-[#9A9FAE]">
+                  <div className="flex items-center gap-2 font-mono text-[12px] text-[#8A8782]">
                     <span>{item.segment}</span>
                     <span>{item.isin}</span>
                   </div>
@@ -134,26 +134,26 @@ export function CommandBar({ onAskAi }: { onAskAi: (q: string) => void }) {
               ))}
             </Command.Group>
 
-            <Command.Group heading="Screens & Controls" className="mt-1 px-2 py-1 text-[12px] text-[#9A9FAE]">
+            <Command.Group heading="Screens & Controls" className="mt-1 px-2 py-1 text-[12px] text-[#8A8782]">
               {STAGE_ACTIONS.filter((s) => !query.trim() || s.label.toLowerCase().includes(query.toLowerCase())).map((s) => (
                 <Command.Item
                   key={s.id}
                   value={`stage:${s.id}`}
                   onSelect={() => { setStage(s.id, undefined, s.label); setCommandOpen(false); }}
-                  className="flex cursor-pointer items-center justify-between rounded-[3px] px-2.5 py-1.5 text-[#F2EFE8] hover:bg-[#171A24]"
+                  className="flex cursor-pointer items-center justify-between rounded-[3px] px-2.5 py-1.5 text-[#EEEAE4] hover:bg-[#1C1C1C]"
                 >
-                  <span><strong className="font-medium">{s.label}</strong> <span className="text-[12px] text-[#9A9FAE]">— {s.hint}</span></span>
-                  <span className="font-mono text-[12px] text-[#9A9FAE]">{s.shortcut}</span>
+                  <span><strong className="font-medium">{s.label}</strong> <span className="text-[12px] text-[#8A8782]">— {s.hint}</span></span>
+                  <span className="font-mono text-[12px] text-[#8A8782]">{s.shortcut}</span>
                 </Command.Item>
               ))}
-              <Command.Item value="toggle:depth" onSelect={() => { setDepth(depth === "beginner" ? "pro" : "beginner"); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#171A24]">
-                <span>Switch Depth (Current: {depth})</span><span className="font-mono text-[#D8B878]">Toggle</span>
+              <Command.Item value="toggle:depth" onSelect={() => { setDepth(depth === "beginner" ? "pro" : "beginner"); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#1C1C1C]">
+                <span>Switch Depth (Current: {depth})</span><span className="font-mono text-[#B99C72]">Toggle</span>
               </Command.Item>
-              <Command.Item value="toggle:compare" onSelect={() => { toggleCompareMode(); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#171A24]">
-                <span>{compareMode ? "Exit Split Compare" : "Enable 3-Subject Split Compare"}</span><span className="font-mono text-[#8FB4FF]">Compare</span>
+              <Command.Item value="toggle:compare" onSelect={() => { toggleCompareMode(); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#1C1C1C]">
+                <span>{compareMode ? "Exit Split Compare" : "Enable 3-Subject Split Compare"}</span><span className="font-mono text-[#EEEAE4]">Compare</span>
               </Command.Item>
-              <Command.Item value="toggle:mode" onSelect={async () => { const res = await atlasApi.setMode(!publicMode); setPublicMode(res.publicMode); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#171A24]">
-                <span>Toggle Disclosure Mode (Current: {publicMode ? "PUBLIC" : "PERSONAL"})</span><span className="font-mono text-[#E6A447]">Switch</span>
+              <Command.Item value="toggle:mode" onSelect={async () => { const res = await atlasApi.setMode(!publicMode); setPublicMode(res.publicMode); setCommandOpen(false); }} className="flex cursor-pointer justify-between rounded-[3px] px-2.5 py-1.5 hover:bg-[#1C1C1C]">
+                <span>Toggle Disclosure Mode (Current: {publicMode ? "PUBLIC" : "PERSONAL"})</span><span className="font-mono text-[#D4A857]">Switch</span>
               </Command.Item>
             </Command.Group>
           </Command.List>

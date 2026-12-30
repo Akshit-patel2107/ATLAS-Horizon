@@ -9,14 +9,14 @@
 
 html,
 body {
-  background-color: #07080d;
-  color: #f2efe8;
+  background-color: #0d0d0d;
+  color: #eeeae4;
   font-feature-settings: "tnum" 1, "cv05" 1;
 }
 
 ::selection {
-  background-color: rgba(216, 184, 120, 0.28);
-  color: #f2efe8;
+  background-color: rgba(185, 156, 114, 0.24);
+  color: #eeeae4;
 }
 
 .cmdk-root [cmdk-input] {
@@ -24,6 +24,15 @@ body {
 }
 
 .cmdk-root [cmdk-item][aria-selected="true"] {
-  background-color: rgba(216, 184, 120, 0.14);
-  color: #f2efe8;
+  background-color: rgba(185, 156, 114, 0.14);
+  color: #eeeae4;
+}
+
+@keyframes atlasParticlePulse {
+  0%, 100% { opacity: 0.28; transform: scale(0.85); }
+  50% { opacity: 0.92; transform: scale(1.1); }
+}
+
+.atlas-particle-dot {
+  animation: atlasParticlePulse 1.4s ease-in-out infinite;
 }

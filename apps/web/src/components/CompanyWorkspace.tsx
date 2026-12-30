@@ -158,26 +158,26 @@ function SubjectPanel({
   const displayedCandles = aggregatePeriod(candles, tf);
 
   return (
-    <div className="space-y-3 border border-[#252A38] bg-[#11131B] p-3">
+    <div className="space-y-3 border border-[#2C2B28] bg-[#151515] p-3">
       {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-medium text-[#F2EFE8]">{metaName || subjectId}</h2>
-            <span className="font-mono text-[12px] text-[#9A9FAE]">{subjectId}</span>
+            <h2 className="font-display text-lg font-medium text-[#EEEAE4]">{metaName || subjectId}</h2>
+            <span className="font-mono text-[12px] text-[#8A8782]">{subjectId}</span>
             {quote && <StatusBadge status={quote.dataType} label={`${quote.dataType} · ${adjusted ? "Adjusted" : "Unadjusted"}`} source={quote.source} asOf={quote.ts} />}
             {compareMode && (
-              <input value={subjectId} onChange={(e) => setCompareSubject(slotIndex, e.target.value)} className="w-28 rounded-[3px] border border-[#252A38] bg-[#07080D] px-2 py-0.5 font-mono text-[12px] text-[#D8B878]" />
+              <input value={subjectId} onChange={(e) => setCompareSubject(slotIndex, e.target.value)} className="w-28 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-2 py-0.5 font-mono text-[12px] text-[#B99C72]" />
             )}
           </div>
-          {quote && <p className="text-[12px] text-[#9A9FAE]">Source: {quote.source} · As of {quote.ts.slice(0, 10)}</p>}
+          {quote && <p className="text-[12px] text-[#8A8782]">Source: {quote.source} · As of {quote.ts.slice(0, 10)}</p>}
         </div>
 
         <div className="flex items-center gap-3">
           {quote && (
             <div className="text-right tabular-nums">
-              <div className="text-base font-medium text-[#F2EFE8]">{formatINR(quote.price)}</div>
-              <div className={`text-[12px] ${quote.chgPct >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}`}>
+              <div className="text-base font-medium text-[#EEEAE4]">{formatINR(quote.price)}</div>
+              <div className={`text-[12px] ${quote.chgPct >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
                 {quote.chgPct >= 0 ? "▲" : "▼"} {formatPercentChange(quote.chgPct)}
               </div>
             </div>
@@ -191,7 +191,7 @@ function SubjectPanel({
       {lens === "Price" && (
         <div className="space-y-2">
           {/* Toolbar Row: Timeframes + Chart Types + Drawings + Compare */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2 text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2 text-[12px]">
             <div className="flex flex-wrap items-center gap-1">
               {TIMEFRAMES.map((item) => (
                 <button
@@ -201,19 +201,19 @@ function SubjectPanel({
                   title={item.reason}
                   onClick={() => { if (item.enabled && (item.id === "1D" || item.id === "1W" || item.id === "1M")) setTf(item.id); }}
                   className={`rounded-[3px] px-2 py-0.5 font-mono ${
-                    !item.enabled ? "opacity-35 cursor-not-allowed text-[#9A9FAE]" : tf === item.id ? "bg-[#171A24] text-[#D8B878] border border-[#D8B878]/50" : "text-[#9A9FAE] hover:text-[#F2EFE8]"
+                    !item.enabled ? "opacity-35 cursor-not-allowed text-[#8A8782]" : tf === item.id ? "bg-[#1C1C1C] text-[#B99C72] border border-[#B99C72]/50" : "text-[#8A8782] hover:text-[#EEEAE4]"
                   }`}
                 >
                   {item.id}
                 </button>
               ))}
-              <span className="mx-1 text-[#252A38]">|</span>
+              <span className="mx-1 text-[#2C2B28]">|</span>
               {CHART_TYPES.map((ct) => (
                 <button
                   key={ct.id}
                   type="button"
                   onClick={() => setChartType(ct.id)}
-                  className={`rounded-[3px] px-2 py-0.5 ${chartType === ct.id ? "bg-[#D8B878] text-[#07080D] font-medium" : "text-[#9A9FAE] hover:text-[#F2EFE8]"}`}
+                  className={`rounded-[3px] px-2 py-0.5 ${chartType === ct.id ? "bg-[#B99C72] text-[#0D0D0D] font-medium" : "text-[#8A8782] hover:text-[#EEEAE4]"}`}
                 >
                   {ct.label}
                 </button>
@@ -227,22 +227,22 @@ function SubjectPanel({
                     key={tool}
                     type="button"
                     onClick={() => setDrawMode((m) => (m === tool ? "none" : tool))}
-                    className={`rounded-[3px] border px-1.5 py-0.5 uppercase ${drawMode === tool ? "border-[#D8B878] text-[#D8B878]" : "border-[#252A38] text-[#9A9FAE]"}`}
+                    className={`rounded-[3px] border px-1.5 py-0.5 uppercase ${drawMode === tool ? "border-[#B99C72] text-[#B99C72]" : "border-[#2C2B28] text-[#8A8782]"}`}
                   >
                     {tool}
                   </button>
                 ))}
-                <button type="button" onClick={() => setDrawings((d) => d.slice(0, -1))} className="rounded-[3px] border border-[#252A38] px-1.5 py-0.5 text-[#9A9FAE]">Undo</button>
-                <button type="button" onClick={() => setSubPane((p) => (p === "rsi" ? "macd" : p === "macd" ? "none" : "rsi"))} className="rounded-[3px] border border-[#252A38] px-1.5 py-0.5 text-[#D8B878]">
+                <button type="button" onClick={() => setDrawings((d) => d.slice(0, -1))} className="rounded-[3px] border border-[#2C2B28] px-1.5 py-0.5 text-[#8A8782]">Undo</button>
+                <button type="button" onClick={() => setSubPane((p) => (p === "rsi" ? "macd" : p === "macd" ? "none" : "rsi"))} className="rounded-[3px] border border-[#2C2B28] px-1.5 py-0.5 text-[#B99C72]">
                   Pane: {subPane.toUpperCase()}
                 </button>
-                <button type="button" onClick={() => setLogScale((v) => !v)} className={`rounded-[3px] border px-1.5 py-0.5 ${logScale ? "border-[#D8B878] text-[#D8B878]" : "border-[#252A38] text-[#9A9FAE]"}`}>LOG</button>
-                <button type="button" onClick={() => setAdjusted((v) => !v)} className="rounded-[3px] border border-[#252A38] px-1.5 py-0.5 text-[#9A9FAE]">{adjusted ? "ADJ" : "RAW"}</button>
+                <button type="button" onClick={() => setLogScale((v) => !v)} className={`rounded-[3px] border px-1.5 py-0.5 ${logScale ? "border-[#B99C72] text-[#B99C72]" : "border-[#2C2B28] text-[#8A8782]"}`}>LOG</button>
+                <button type="button" onClick={() => setAdjusted((v) => !v)} className="rounded-[3px] border border-[#2C2B28] px-1.5 py-0.5 text-[#8A8782]">{adjusted ? "ADJ" : "RAW"}</button>
                 <input
                   value={compareSymbol}
                   onChange={(e) => setCompareSymbol(e.target.value)}
                   placeholder="Compare sym"
-                  className="w-24 rounded-[3px] border border-[#252A38] bg-[#07080D] px-1.5 py-0.5 text-[12px] text-[#F2EFE8]"
+                  className="w-24 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-1.5 py-0.5 text-[12px] text-[#EEEAE4]"
                 />
                 <InstrumentButton
                   size="sm"
@@ -282,14 +282,14 @@ function SubjectPanel({
           />
 
           {/* Compact Computed Indicator Table */}
-          <div className="grid grid-cols-2 gap-px border border-[#252A38] bg-[#252A38] sm:grid-cols-4 lg:grid-cols-8">
+          <div className="grid grid-cols-2 gap-px border border-[#2C2B28] bg-[#2C2B28] sm:grid-cols-4 lg:grid-cols-8">
             {["sma20", "ema20", "ema50", "rsi14", "atr14", "adx14", "cci20", "williamsR14"].map((k) => {
               const s = indicators[k];
               if (!s) return null;
               return (
-                <div key={k} className="bg-[#07080D] p-2 text-[12px]">
-                  <div className="text-[#9A9FAE]">{s.name}({s.period})</div>
-                  <div className="mt-0.5 font-mono text-[13px] text-[#F2EFE8]">
+                <div key={k} className="bg-[#0D0D0D] p-2 text-[12px]">
+                  <div className="text-[#8A8782]">{s.name}({s.period})</div>
+                  <div className="mt-0.5 font-mono text-[13px] text-[#EEEAE4]">
                     {s.ready ? (typeof s.latest === "object" ? Object.values(s.latest || {})[0] : String(s.latest)) : `Need >=${k.slice(-2)} bars`}
                   </div>
                 </div>
@@ -301,10 +301,10 @@ function SubjectPanel({
 
       {lens === "Business" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
             <div>
-              <h3 className="text-sm font-medium text-[#F2EFE8]">Financial Statements & Filing Changes</h3>
-              <p className="text-[12px] text-[#9A9FAE]">Standalone & Consolidated always separated; Filing Changes computed in Python code.</p>
+              <h3 className="text-sm font-medium text-[#EEEAE4]">Financial Statements & Filing Changes</h3>
+              <p className="text-[12px] text-[#8A8782]">Standalone & Consolidated always separated; Filing Changes computed in Python code.</p>
             </div>
             <div className="flex gap-2">
               <InstrumentButton
@@ -316,7 +316,7 @@ function SubjectPanel({
               >
                 Load Sample Filings
               </InstrumentButton>
-              <label className="cursor-pointer rounded-[3px] border border-[#252A38] bg-[#07080D] px-2.5 py-1 text-[12px] text-[#F2EFE8] hover:border-[#D8B878]">
+              <label className="cursor-pointer rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-2.5 py-1 text-[12px] text-[#EEEAE4] hover:border-[#B99C72]">
                 Upload Filings CSV
                 <input type="file" accept=".csv" className="hidden" onChange={async (e) => {
                   const f = e.target.files?.[0];
@@ -331,17 +331,17 @@ function SubjectPanel({
           {fundRes?.records ? (
             <div className="grid gap-3 md:grid-cols-2">
               {fundRes.records.map((rec, i) => (
-                <div key={i} className="border border-[#252A38] bg-[#07080D] p-3 text-[13px]">
-                  <div className="mb-2 flex items-center justify-between border-b border-[#252A38] pb-1">
-                    <span className="font-mono text-[#D8B878]">{rec.basis} · {rec.period}</span>
+                <div key={i} className="border border-[#2C2B28] bg-[#0D0D0D] p-3 text-[13px]">
+                  <div className="mb-2 flex items-center justify-between border-b border-[#2C2B28] pb-1">
+                    <span className="font-mono text-[#B99C72]">{rec.basis} · {rec.period}</span>
                     <StatusBadge status="historical" label={rec.publishedDate} />
                   </div>
                   <table className="w-full">
                     <tbody>
                       {Object.entries(rec.ratios).map(([rk, rv]) => (
-                        <tr key={rk} className="h-[30px] border-b border-[#252A38]/50">
-                          <td className="text-[#9A9FAE]">{rk}</td>
-                          <td className="text-right font-mono text-[#F2EFE8]">{rv === null ? "Not available" : String(rv)}</td>
+                        <tr key={rk} className="h-[30px] border-b border-[#2C2B28]/50">
+                          <td className="text-[#8A8782]">{rk}</td>
+                          <td className="text-right font-mono text-[#EEEAE4]">{rv === null ? "Not available" : String(rv)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -357,9 +357,9 @@ function SubjectPanel({
           )}
 
           {/* Code-Computed Filing Changes Comparator */}
-          <div className="border border-[#252A38] bg-[#07080D] p-3 space-y-2 text-[13px]">
+          <div className="border border-[#2C2B28] bg-[#0D0D0D] p-3 space-y-2 text-[13px]">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#D8B878]">Filing Changes Comparator (Zero LLM Math)</span>
+              <span className="font-medium text-[#B99C72]">Filing Changes Comparator (Zero LLM Math)</span>
               <InstrumentButton
                 size="sm"
                 variant="primary"
@@ -369,20 +369,20 @@ function SubjectPanel({
               </InstrumentButton>
             </div>
             <div className="grid gap-2 md:grid-cols-2">
-              <textarea value={prevFText} onChange={(e) => setPrevFText(e.target.value)} rows={3} className="rounded-[3px] border border-[#252A38] bg-[#11131B] p-2 font-mono text-[12px] text-[#F2EFE8]" />
-              <textarea value={currFText} onChange={(e) => setCurrFText(e.target.value)} rows={3} className="rounded-[3px] border border-[#252A38] bg-[#11131B] p-2 font-mono text-[12px] text-[#F2EFE8]" />
+              <textarea value={prevFText} onChange={(e) => setPrevFText(e.target.value)} rows={3} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] p-2 font-mono text-[12px] text-[#EEEAE4]" />
+              <textarea value={currFText} onChange={(e) => setCurrFText(e.target.value)} rows={3} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] p-2 font-mono text-[12px] text-[#EEEAE4]" />
             </div>
             {filingDiff && (
-              <div className="border-t border-[#252A38] pt-2 font-mono text-[12px] space-y-1">
-                <div className="text-[#9A9FAE]">Added: {filingDiff.summary.addedCount} · Removed: {filingDiff.summary.removedCount} · Changed: {filingDiff.summary.changedCount}</div>
+              <div className="border-t border-[#2C2B28] pt-2 font-mono text-[12px] space-y-1">
+                <div className="text-[#8A8782]">Added: {filingDiff.summary.addedCount} · Removed: {filingDiff.summary.removedCount} · Changed: {filingDiff.summary.changedCount}</div>
                 {filingDiff.changed.map((c, i) => (
                   <div key={i} className="flex justify-between">
                     <span>{c.metric}: {c.previous} → {c.current}</span>
-                    <span className={c.pctChange && c.pctChange >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}>{c.pctChange !== null ? `${c.pctChange > 0 ? "+" : ""}${c.pctChange}%` : "Modified"}</span>
+                    <span className={c.pctChange && c.pctChange >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}>{c.pctChange !== null ? `${c.pctChange > 0 ? "+" : ""}${c.pctChange}%` : "Modified"}</span>
                   </div>
                 ))}
                 {filingDiff.added.map((a, i) => (
-                  <div key={i} className="text-[#D8B878]">+ Added: {a.metric} = {a.value}</div>
+                  <div key={i} className="text-[#B99C72]">+ Added: {a.metric} = {a.value}</div>
                 ))}
               </div>
             )}
@@ -392,17 +392,17 @@ function SubjectPanel({
 
       {lens === "Events" && (
         <div className="space-y-2 text-[13px]">
-          <p className="text-[12px] text-[#9A9FAE]">What Changed Timeline — corporate events & permitted RSS items (&ldquo;coincided around the same date&rdquo;, never asserted as cause):</p>
+          <p className="text-[12px] text-[#8A8782]">What Changed Timeline — corporate events & permitted RSS items (&ldquo;coincided around the same date&rdquo;, never asserted as cause):</p>
           {newsItems.length === 0 ? (
             <EmptyState title="No Recent Matched Events" detail="No matching headlines or exchange disclosures in current RSS buffer." />
           ) : (
-            <table className="w-full border border-[#252A38]">
+            <table className="w-full border border-[#2C2B28]">
               <tbody>
                 {newsItems.map((n, i) => (
-                  <tr key={i} className="h-[34px] border-b border-[#252A38] bg-[#07080D]">
-                    <td className="px-3 font-mono text-[12px] text-[#9A9FAE]">{n.publishedAt.slice(0, 16)}</td>
-                    <td className="px-2 text-[12px] text-[#D8B878]">{n.source}</td>
-                    <td className="px-3"><a href={n.link} target="_blank" rel="noreferrer" className="text-[#F2EFE8] hover:text-[#D8B878]">{n.title}</a></td>
+                  <tr key={i} className="h-[34px] border-b border-[#2C2B28] bg-[#0D0D0D]">
+                    <td className="px-3 font-mono text-[12px] text-[#8A8782]">{n.publishedAt.slice(0, 16)}</td>
+                    <td className="px-2 text-[12px] text-[#B99C72]">{n.source}</td>
+                    <td className="px-3"><a href={n.link} target="_blank" rel="noreferrer" className="text-[#EEEAE4] hover:text-[#B99C72]">{n.title}</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -412,25 +412,25 @@ function SubjectPanel({
       )}
 
       {lens === "Derivatives" && chain && (
-        <div className="max-h-72 overflow-y-auto border border-[#252A38]">
+        <div className="max-h-72 overflow-y-auto border border-[#2C2B28]">
           <table className="w-full text-right font-mono text-[13px]">
-            <thead className="sticky top-0 bg-[#171A24] text-[12px] text-[#9A9FAE]">
+            <thead className="sticky top-0 bg-[#1C1C1C] text-[12px] text-[#8A8782]">
               <tr className="h-[32px]">
                 <th className="px-2">Call OI</th>
                 <th className="px-2">Call LTP</th>
-                <th className="px-2 text-center text-[#D8B878]">Strike</th>
+                <th className="px-2 text-center text-[#B99C72]">Strike</th>
                 <th className="px-2">Put LTP</th>
                 <th className="px-2">Put OI</th>
               </tr>
             </thead>
             <tbody>
               {chain.strikes.map((s) => (
-                <tr key={s.strike} className="h-[30px] border-t border-[#252A38] hover:bg-[#171A24]">
-                  <td className="px-2 text-[#8FB4FF]">{s.callOi.toLocaleString("en-IN")}</td>
+                <tr key={s.strike} className="h-[30px] border-t border-[#2C2B28] hover:bg-[#1C1C1C]">
+                  <td className="px-2 text-[#EEEAE4]">{s.callOi.toLocaleString("en-IN")}</td>
                   <td className="px-2">{s.callLtp.toFixed(2)}</td>
-                  <td className="px-2 text-center font-medium text-[#D8B878]">{s.strike}</td>
+                  <td className="px-2 text-center font-medium text-[#B99C72]">{s.strike}</td>
                   <td className="px-2">{s.putLtp.toFixed(2)}</td>
-                  <td className="px-2 text-[#E8786B]">{s.putOi.toLocaleString("en-IN")}</td>
+                  <td className="px-2 text-[#B8796A]">{s.putOi.toLocaleString("en-IN")}</td>
                 </tr>
               ))}
             </tbody>
@@ -439,18 +439,18 @@ function SubjectPanel({
       )}
 
       {lens === "Risk" && quote && (
-        <div className="grid gap-px border border-[#252A38] bg-[#252A38] sm:grid-cols-3 text-[13px]">
-          <div className="bg-[#07080D] p-3">
-            <div className="text-[#9A9FAE]">ATR(14) Volatility</div>
-            <div className="mt-1 font-mono text-base text-[#F2EFE8]">{indicators.atr14?.ready ? formatINR(Number(indicators.atr14.latest)) : "Needs >=15 bars"}</div>
+        <div className="grid gap-px border border-[#2C2B28] bg-[#2C2B28] sm:grid-cols-3 text-[13px]">
+          <div className="bg-[#0D0D0D] p-3">
+            <div className="text-[#8A8782]">ATR(14) Volatility</div>
+            <div className="mt-1 font-mono text-base text-[#EEEAE4]">{indicators.atr14?.ready ? formatINR(Number(indicators.atr14.latest)) : "Needs >=15 bars"}</div>
           </div>
-          <div className="bg-[#07080D] p-3">
-            <div className="text-[#9A9FAE]">Session High–Low Spread</div>
-            <div className="mt-1 font-mono text-base text-[#F2EFE8]">{(((quote.payload.high - quote.payload.low) / quote.price) * 100).toFixed(2)}%</div>
+          <div className="bg-[#0D0D0D] p-3">
+            <div className="text-[#8A8782]">Session High–Low Spread</div>
+            <div className="mt-1 font-mono text-base text-[#EEEAE4]">{(((quote.payload.high - quote.payload.low) / quote.price) * 100).toFixed(2)}%</div>
           </div>
-          <div className="bg-[#07080D] p-3">
-            <div className="text-[#9A9FAE]">History Depth</div>
-            <div className="mt-1 font-mono text-base text-[#8FB4FF]">{candles.length} Sessions</div>
+          <div className="bg-[#0D0D0D] p-3">
+            <div className="text-[#8A8782]">History Depth</div>
+            <div className="mt-1 font-mono text-base text-[#EEEAE4]">{candles.length} Sessions</div>
           </div>
         </div>
       )}

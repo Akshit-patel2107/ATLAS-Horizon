@@ -46,14 +46,14 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
 
   return (
     <div className="space-y-4" data-testid="stage-today">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2B28] pb-2">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="font-mono text-[#D8B878]">{intel.istClock || intel.asOfIst}</span>
+            <span className="font-mono text-[#B99C72]">{intel.istClock || intel.asOfIst}</span>
             <StatusBadge status="eod" label={intel.sessionStatus || "EOD ARCHIVE"} source={intel.source} asOf={intel.asOfIst} />
-            <span className="text-[#9A9FAE]">Regime: <strong className="text-[#8FB4FF]">{intel.regime?.classification}</strong></span>
+            <span className="text-[#8A8782]">Regime: <strong className="text-[#EEEAE4]">{intel.regime?.classification}</strong></span>
           </div>
-          <h1 className="font-display text-2xl font-medium text-[#F2EFE8]">Market Today — NSE Cash & Indices</h1>
+          <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Market Today — NSE Cash & Indices</h1>
         </div>
         <InstrumentButton variant="primary" size="sm" onClick={() => onExplain("Summarise NIFTY regime, 20D realised volatility, breadth, and top sectoral strength")}>
           Analyse Market
@@ -61,55 +61,55 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
       </div>
 
       {/* Compact Metric Strip */}
-      <div className="grid grid-cols-2 gap-px border border-[#252A38] bg-[#252A38] lg:grid-cols-5 text-[13px]">
-        <div className="bg-[#11131B] p-2.5">
-          <div className="text-[12px] text-[#9A9FAE]">NSE Breadth ({intel.breadth.universeSize})</div>
+      <div className="grid grid-cols-2 gap-px border border-[#2C2B28] bg-[#2C2B28] lg:grid-cols-5 text-[13px]">
+        <div className="bg-[#151515] p-2.5">
+          <div className="text-[12px] text-[#8A8782]">NSE Breadth ({intel.breadth.universeSize})</div>
           <div className="mt-1 font-mono text-base">
-            <span className="text-[#8FB4FF]">▲ {intel.breadth.advances}</span> / <span className="text-[#E8786B]">▼ {intel.breadth.declines}</span> / {intel.breadth.unchanged}
+            <span className="text-[#EEEAE4]">▲ {intel.breadth.advances}</span> / <span className="text-[#B8796A]">▼ {intel.breadth.declines}</span> / {intel.breadth.unchanged}
           </div>
-          <div className="text-[12px] text-[#9A9FAE]">A/D {intel.breadth.adRatio}</div>
+          <div className="text-[12px] text-[#8A8782]">A/D {intel.breadth.adRatio}</div>
         </div>
-        <div className="bg-[#11131B] p-2.5">
-          <div className="text-[12px] text-[#9A9FAE]">India VIX / 20D Realised</div>
-          <div className="mt-1 font-mono text-base text-[#F2EFE8]">
+        <div className="bg-[#151515] p-2.5">
+          <div className="text-[12px] text-[#8A8782]">India VIX / 20D Realised</div>
+          <div className="mt-1 font-mono text-base text-[#EEEAE4]">
             {intel.volatility.indiaVix?.toFixed(2) ?? "—"} / {intel.volatility.realisedVol20d ? `${intel.volatility.realisedVol20d}%` : "—"}
           </div>
-          <div className="text-[12px] text-[#9A9FAE]">Annualised Nifty 50 Vol</div>
+          <div className="text-[12px] text-[#8A8782]">Annualised Nifty 50 Vol</div>
         </div>
-        <div className="bg-[#11131B] p-2.5">
-          <div className="text-[12px] text-[#9A9FAE]">Top-10 Turnover Share</div>
-          <div className="mt-1 font-mono text-base text-[#D8B878]">{intel.concentration.top10TurnoverSharePct ?? "—"}%</div>
-          <div className="text-[12px] text-[#9A9FAE]">Cash Market Concentration</div>
+        <div className="bg-[#151515] p-2.5">
+          <div className="text-[12px] text-[#8A8782]">Top-10 Turnover Share</div>
+          <div className="mt-1 font-mono text-base text-[#B99C72]">{intel.concentration.top10TurnoverSharePct ?? "—"}%</div>
+          <div className="text-[12px] text-[#8A8782]">Cash Market Concentration</div>
         </div>
-        <div className="bg-[#11131B] p-2.5">
-          <div className="text-[12px] text-[#9A9FAE]">BSE SENSEX Status</div>
-          <div className="mt-1 font-mono text-[13px] text-[#E6A447]">Index series pending BSE feed</div>
-          <div className="text-[12px] text-[#9A9FAE]">BSE cash ISIN closes synced</div>
+        <div className="bg-[#151515] p-2.5">
+          <div className="text-[12px] text-[#8A8782]">BSE SENSEX Status</div>
+          <div className="mt-1 font-mono text-[13px] text-[#D4A857]">Index series pending BSE feed</div>
+          <div className="text-[12px] text-[#8A8782]">BSE cash ISIN closes synced</div>
         </div>
-        <div className="bg-[#11131B] p-2.5">
-          <div className="text-[12px] text-[#9A9FAE]">Window Highs / Lows</div>
+        <div className="bg-[#151515] p-2.5">
+          <div className="text-[12px] text-[#8A8782]">Window Highs / Lows</div>
           <div className="mt-1 font-mono text-base">
-            <span className="text-[#8FB4FF]">{intel.breadth.newHighs}H</span> / <span className="text-[#E8786B]">{intel.breadth.newLows}L</span>
+            <span className="text-[#EEEAE4]">{intel.breadth.newHighs}H</span> / <span className="text-[#B8796A]">{intel.breadth.newLows}L</span>
           </div>
-          <div className="text-[12px] text-[#9A9FAE]">91-Session Archive</div>
+          <div className="text-[12px] text-[#8A8782]">91-Session Archive</div>
         </div>
       </div>
 
       {/* Indices + Sector Heatmap */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="border border-[#252A38] bg-[#11131B]">
-          <div className="flex items-center justify-between border-b border-[#252A38] px-3 py-2 text-[12px] text-[#9A9FAE]">
-            <span className="font-medium text-[#F2EFE8]">Benchmark & Sector Indices</span>
+        <section className="border border-[#2C2B28] bg-[#151515]">
+          <div className="flex items-center justify-between border-b border-[#2C2B28] px-3 py-2 text-[12px] text-[#8A8782]">
+            <span className="font-medium text-[#EEEAE4]">Benchmark & Sector Indices</span>
             <span>EOD Close ({intel.asOfIst.slice(0, 10)})</span>
           </div>
           <div className="max-h-64 overflow-y-auto">
             <table className="w-full font-mono text-[13px]">
               <tbody>
                 {intel.indices.map((idx) => (
-                  <tr key={idx.instrumentId} className="h-[31px] border-b border-[#252A38]/50 hover:bg-[#171A24]">
-                    <td className="px-3 font-sans text-[#F2EFE8]">{idx.payload.name || idx.instrumentId}</td>
+                  <tr key={idx.instrumentId} className="h-[31px] border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                    <td className="px-3 font-sans text-[#EEEAE4]">{idx.payload.name || idx.instrumentId}</td>
                     <td className="px-2 text-right">{idx.payload.lastPrice.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                    <td className={`px-3 text-right ${idx.payload.changePercent >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}`}>
+                    <td className={`px-3 text-right ${idx.payload.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
                       {directionGlyph(idx.payload.changePercent)} {formatPercentChange(idx.payload.changePercent)}
                     </td>
                   </tr>
@@ -119,10 +119,10 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
           </div>
         </section>
 
-        <section className="border border-[#252A38] bg-[#11131B]">
-          <div className="flex items-center justify-between border-b border-[#252A38] px-3 py-2 text-[12px]">
-            <span className="font-medium text-[#F2EFE8]">Sector Relative Strength Map (91D RS vs Nifty 50)</span>
-            <button type="button" onClick={() => setStage("universe")} className="text-[#D8B878] hover:underline">Open Universe →</button>
+        <section className="border border-[#2C2B28] bg-[#151515]">
+          <div className="flex items-center justify-between border-b border-[#2C2B28] px-3 py-2 text-[12px]">
+            <span className="font-medium text-[#EEEAE4]">Sector Relative Strength Map (91D RS vs Nifty 50)</span>
+            <button type="button" onClick={() => setStage("universe")} className="text-[#B99C72] hover:underline">Open Universe →</button>
           </div>
           <div className="p-2">
             <AtlasEChart
@@ -130,11 +130,11 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
               option={{
                 tooltip: { trigger: "axis" },
                 grid: { left: 120, right: 20, top: 10, bottom: 24 },
-                xAxis: { type: "value", axisLabel: { color: "#9A9FAE", formatter: "{value}%" }, splitLine: { lineStyle: { color: "#252A38" } } },
-                yAxis: { type: "category", data: intel.sectors.map((s) => s.name.replace("Nifty ", "")), axisLabel: { color: "#F2EFE8", fontSize: 12 } },
+                xAxis: { type: "value", axisLabel: { color: "#8A8782", formatter: "{value}%" }, splitLine: { lineStyle: { color: "#2C2B28" } } },
+                yAxis: { type: "category", data: intel.sectors.map((s) => s.name.replace("Nifty ", "")), axisLabel: { color: "#EEEAE4", fontSize: 12 } },
                 series: [{
                   type: "bar",
-                  data: intel.sectors.map((s) => ({ value: s.relativeStrength, itemStyle: { color: s.relativeStrength >= 0 ? "#8FB4FF" : "#E8786B" } })),
+                  data: intel.sectors.map((s) => ({ value: s.relativeStrength, itemStyle: { color: s.relativeStrength >= 0 ? "#EEEAE4" : "#B8796A" } })),
                 }],
               }}
             />
@@ -149,15 +149,15 @@ export function TodayStage({ onExplain }: { onExplain: (q: string) => void }) {
           { title: "Top Losers (Liquid >= ₹5Cr)", rows: intel.topLosers || [], mode: "chg" },
           { title: "Volume Surges (vs Archive Avg)", rows: intel.volumeSurges || [], mode: "vol" },
         ].map((tbl) => (
-          <div key={tbl.title} className="border border-[#252A38] bg-[#11131B]">
-            <div className="border-b border-[#252A38] px-3 py-2 text-[12px] font-medium text-[#D8B878]">{tbl.title}</div>
+          <div key={tbl.title} className="border border-[#2C2B28] bg-[#151515]">
+            <div className="border-b border-[#2C2B28] px-3 py-2 text-[12px] font-medium text-[#B99C72]">{tbl.title}</div>
             <table className="w-full font-mono text-[13px]">
               <tbody>
                 {tbl.rows.slice(0, 6).map((r) => (
-                  <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#252A38]/50 hover:bg-[#171A24]">
-                    <td className="px-3 text-[#F2EFE8]">{r.symbol}</td>
+                  <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                    <td className="px-3 text-[#EEEAE4]">{r.symbol}</td>
                     <td className="px-2 text-right">{formatINR(r.close)}</td>
-                    <td className={`px-3 text-right ${tbl.mode === "vol" ? "text-[#D8B878]" : r.changePercent >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}`}>
+                    <td className={`px-3 text-right ${tbl.mode === "vol" ? "text-[#B99C72]" : r.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>
                       {tbl.mode === "vol" ? `${r.relativeVolume.toFixed(1)}×` : formatPercentChange(r.changePercent)}
                     </td>
                   </tr>
@@ -226,7 +226,7 @@ export function UniverseStage() {
       name: sec,
       children: items.slice(0, 18).map((it) => {
         const c = it.changePercent;
-        const color = c >= 2 ? "#8FB4FF" : c > 0 ? "#4D6999" : c <= -2 ? "#E8786B" : c < 0 ? "#8F4E48" : "#2A3042";
+        const color = c >= 2 ? "#EEEAE4" : c > 0 ? "#8A8782" : c <= -2 ? "#B8796A" : c < 0 ? "#8A5348" : "#242320";
         return {
           name: it.symbol,
           isin: it.isin,
@@ -234,7 +234,7 @@ export function UniverseStage() {
           rawTurnover: it.turnoverCr,
           changePct: c,
           value: [Number(Math.sqrt(Math.max(1, it.turnoverCr)).toFixed(2)), c],
-          itemStyle: { color, borderColor: "#07080D", borderWidth: 1 },
+          itemStyle: { color, borderColor: "#0D0D0D", borderWidth: 1 },
         };
       }),
     }));
@@ -246,25 +246,25 @@ export function UniverseStage() {
 
   return (
     <div className="space-y-3" data-testid="stage-universe">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
         <div>
-          <h1 className="font-display text-2xl font-medium text-[#F2EFE8]">Market Universe — Sector Treemap & Screened Table</h1>
-          <div className="flex items-center gap-2 text-[12px] text-[#9A9FAE]">
+          <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Market Universe — Sector Treemap & Screened Table</h1>
+          <div className="flex items-center gap-2 text-[12px] text-[#8A8782]">
             <span>Breadcrumbs:</span>
-            <button type="button" onClick={() => setSelectedSector(null)} className="text-[#D8B878] hover:underline">All Sectors</button>
+            <button type="button" onClick={() => setSelectedSector(null)} className="text-[#B99C72] hover:underline">All Sectors</button>
             {selectedSector && <span>/ {selectedSector}</span>}
-            <span>· Size = √Turnover (prevents single-stock domination) · Scale: −2% Coral → 0 → +2% Ice</span>
+            <span>· Size = √Turnover (prevents single-stock domination) · Scale: −2% Clay → 0 → +2% Ivory</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <input value={filterQ} onChange={(e) => setFilterQ(e.target.value)} placeholder="Search ticker / ISIN..." className="w-40 rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 text-[#F2EFE8]" />
-          <select value={segment} onChange={(e) => setSegment(e.target.value)} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 text-[#F2EFE8]">
+          <input value={filterQ} onChange={(e) => setFilterQ(e.target.value)} placeholder="Search ticker / ISIN..." className="w-40 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 text-[#EEEAE4]" />
+          <select value={segment} onChange={(e) => setSegment(e.target.value)} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 text-[#EEEAE4]">
             <option value="">All Segments</option><option value="MAINBOARD">Mainboard</option><option value="SME">SME</option><option value="ETF">ETF</option>
           </select>
-          <select value={minTurnCr} onChange={(e) => setMinTurnCr(Number(e.target.value))} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 text-[#F2EFE8]">
+          <select value={minTurnCr} onChange={(e) => setMinTurnCr(Number(e.target.value))} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 text-[#EEEAE4]">
             <option value={0}>Any Turnover</option><option value={50}>&gt;= ₹50 Cr</option><option value={200}>&gt;= ₹200 Cr</option>
           </select>
-          <label className="flex items-center gap-1 text-[12px] text-[#9A9FAE]">
+          <label className="flex items-center gap-1 text-[12px] text-[#8A8782]">
             <input type="checkbox" checked={fnoOnly} onChange={(e) => setFnoOnly(e.target.checked)} /> F&O Only
           </label>
         </div>
@@ -273,14 +273,14 @@ export function UniverseStage() {
       {loading ? <InstrumentSkeleton lines={6} /> : (
         <div className="grid gap-3 xl:grid-cols-12">
           {/* Treemap Left */}
-          <div className="xl:col-span-6 border border-[#252A38] bg-[#11131B] p-2">
+          <div className="xl:col-span-6 border border-[#2C2B28] bg-[#151515] p-2">
             <div className="mb-1 flex flex-wrap gap-1 px-1">
               {Array.from(new Set((data?.items || []).map((x) => x.sector))).slice(0, 10).map((sec) => (
                 <button
                   key={sec}
                   type="button"
                   onClick={() => setSelectedSector((prev) => (prev === sec ? null : sec))}
-                  className={`rounded-[2px] border px-1.5 py-0.5 text-[11px] ${selectedSector === sec ? "border-[#D8B878] text-[#D8B878]" : "border-[#252A38] text-[#9A9FAE]"}`}
+                  className={`rounded-[2px] border px-1.5 py-0.5 text-[11px] ${selectedSector === sec ? "border-[#B99C72] text-[#B99C72]" : "border-[#2C2B28] text-[#8A8782]"}`}
                 >
                   {sec}
                 </button>
@@ -301,9 +301,9 @@ export function UniverseStage() {
                   type: "treemap",
                   roam: false,
                   nodeClick: "zoomToNode",
-                  breadcrumb: { show: true, itemStyle: { color: "#171A24", borderColor: "#252A38", textStyle: { color: "#D8B878" } } },
-                  label: { show: true, color: "#F2EFE8", fontSize: 12 },
-                  upperLabel: { show: true, height: 22, color: "#D8B878", backgroundColor: "#07080D" },
+                  breadcrumb: { show: true, itemStyle: { color: "#1C1C1C", borderColor: "#2C2B28", textStyle: { color: "#B99C72" } } },
+                  label: { show: true, color: "#EEEAE4", fontSize: 12 },
+                  upperLabel: { show: true, height: 22, color: "#B99C72", backgroundColor: "#0D0D0D" },
                   data: selectedSector ? treemapSeries.filter((s) => s.name === selectedSector) : treemapSeries,
                 }],
               }}
@@ -311,9 +311,9 @@ export function UniverseStage() {
           </div>
 
           {/* Sortable Dense Virtualised Table Right */}
-          <div className="xl:col-span-6 max-h-[510px] overflow-y-auto border border-[#252A38] bg-[#11131B]">
+          <div className="xl:col-span-6 max-h-[510px] overflow-y-auto border border-[#2C2B28] bg-[#151515]">
             <table className="w-full text-left text-[13px]">
-              <thead className="sticky top-0 z-10 border-b border-[#252A38] bg-[#171A24] font-mono text-[12px] text-[#9A9FAE]">
+              <thead className="sticky top-0 z-10 border-b border-[#2C2B28] bg-[#1C1C1C] font-mono text-[12px] text-[#8A8782]">
                 <tr className="h-[32px]">
                   <th className="px-2">Symbol</th>
                   <th className="px-2">Sector</th>
@@ -325,11 +325,11 @@ export function UniverseStage() {
               </thead>
               <tbody className="font-mono">
                 {rows.slice(0, 150).map((r) => (
-                  <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#252A38]/50 hover:bg-[#171A24]">
-                    <td className="px-2 font-medium text-[#D8B878]">{r.symbol}</td>
-                    <td className="px-2 font-sans text-[12px] text-[#9A9FAE]">{r.sector}</td>
+                  <tr key={r.isin} onClick={() => setStage("company", r.isin, r.symbol)} className="h-[31px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                    <td className="px-2 font-medium text-[#B99C72]">{r.symbol}</td>
+                    <td className="px-2 font-sans text-[12px] text-[#8A8782]">{r.sector}</td>
                     <td className="px-2 text-right">{formatINR(r.close)}</td>
-                    <td className={`px-2 text-right ${r.changePercent >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}`}>{formatPercentChange(r.changePercent)}</td>
+                    <td className={`px-2 text-right ${r.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>{formatPercentChange(r.changePercent)}</td>
                     <td className="px-2 text-right">{r.turnoverCr.toFixed(1)}</td>
                     <td className="px-2 text-right">{r.deliveryPct !== null ? `${r.deliveryPct.toFixed(1)}%` : "—"}</td>
                   </tr>
@@ -380,18 +380,18 @@ export function RadarStage() {
 
   return (
     <div className="space-y-3" data-testid="stage-radar">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
         <div>
-          <h1 className="font-display text-2xl font-medium text-[#F2EFE8]">Screener & Opportunity Radar ({hits.length} matches)</h1>
-          <p className="text-[12px] text-[#9A9FAE]">Measured NSE EOD Cash & Delivery conditions only — never a profit probability claim.</p>
+          <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Screener & Opportunity Radar ({hits.length} matches)</h1>
+          <p className="text-[12px] text-[#8A8782]">Measured NSE EOD Cash & Delivery conditions only — never a profit probability claim.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <select value={logic} onChange={(e) => setLogic(e.target.value as "AND" | "OR")} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 font-mono text-[#D8B878]">
+          <select value={logic} onChange={(e) => setLogic(e.target.value as "AND" | "OR")} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 font-mono text-[#B99C72]">
             <option value="AND">Match ALL (AND)</option><option value="OR">Match ANY (OR)</option>
           </select>
-          <label className="text-[12px] text-[#9A9FAE]">Chg% &ge; <input type="number" step="0.5" value={minChg} onChange={(e) => setMinChg(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#252A38] bg-[#11131B] px-1.5 py-0.5 font-mono text-[#F2EFE8]" /></label>
-          <label className="text-[12px] text-[#9A9FAE]">Deliv% &ge; <input type="number" step="5" value={minDeliv} onChange={(e) => setMinDeliv(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#252A38] bg-[#11131B] px-1.5 py-0.5 font-mono text-[#F2EFE8]" /></label>
-          <label className="text-[12px] text-[#9A9FAE]">Turn Cr &ge; <input type="number" step="10" value={minTurn} onChange={(e) => setMinTurn(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#252A38] bg-[#11131B] px-1.5 py-0.5 font-mono text-[#F2EFE8]" /></label>
+          <label className="text-[12px] text-[#8A8782]">Chg% &ge; <input type="number" step="0.5" value={minChg} onChange={(e) => setMinChg(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-1.5 py-0.5 font-mono text-[#EEEAE4]" /></label>
+          <label className="text-[12px] text-[#8A8782]">Deliv% &ge; <input type="number" step="5" value={minDeliv} onChange={(e) => setMinDeliv(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-1.5 py-0.5 font-mono text-[#EEEAE4]" /></label>
+          <label className="text-[12px] text-[#8A8782]">Turn Cr &ge; <input type="number" step="10" value={minTurn} onChange={(e) => setMinTurn(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-1.5 py-0.5 font-mono text-[#EEEAE4]" /></label>
           <InstrumentButton variant="primary" size="sm" onClick={runScan} disabled={loading}>{loading ? "Scanning…" : "Run Screen"}</InstrumentButton>
         </div>
       </div>
@@ -399,31 +399,70 @@ export function RadarStage() {
       {hits.length === 0 && !loading ? (
         <EmptyState title="No Securities Matched Current Rules" detail="Adjust minimum Change %, Delivery %, or Turnover thresholds and re-run." />
       ) : (
-        <div className="max-h-[560px] overflow-y-auto border border-[#252A38] bg-[#11131B]">
-          <table className="w-full text-left text-[13px]">
-            <thead className="sticky top-0 bg-[#171A24] font-mono text-[12px] text-[#9A9FAE]">
-              <tr className="h-[32px] border-b border-[#252A38]">
-                <th className="px-3">Symbol</th><th className="px-2">Sector</th>
-                <th className="px-2 text-right cursor-pointer" onClick={() => setSortCol("lastPrice")}>Close ₹</th>
-                <th className="px-2 text-right cursor-pointer" onClick={() => setSortCol("changePercent")}>Chg %</th>
-                <th className="px-2 text-right">Deliv %</th><th className="px-2 text-right">Turn Cr</th>
-                <th className="px-3">Invalidation / Caveat</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono">
-              {sorted.map((h) => (
-                <tr key={h.instrumentId} onClick={() => setStage("company", h.instrumentId, h.symbol)} className="h-[33px] cursor-pointer border-b border-[#252A38]/50 hover:bg-[#171A24]">
-                  <td className="px-3 text-[#D8B878]">{h.symbol}</td>
-                  <td className="px-2 font-sans text-[12px] text-[#9A9FAE]">{h.sector || "—"}</td>
-                  <td className="px-2 text-right">{formatINR(h.lastPrice)}</td>
-                  <td className={`px-2 text-right ${h.changePercent >= 0 ? "text-[#8FB4FF]" : "text-[#E8786B]"}`}>{formatPercentChange(h.changePercent)}</td>
-                  <td className="px-2 text-right">{String(h.metricValues?.deliveryPct ?? "—")}%</td>
-                  <td className="px-2 text-right">{String(h.metricValues?.turnoverCr ?? "—")}</td>
-                  <td className="px-3 font-sans text-[12px] text-[#E6A447]">{h.invalidationCondition}</td>
-                </tr>
+        <div className="grid gap-3 xl:grid-cols-12">
+          {/* Prompt 5.3: Radial Signal Field beside sortable list */}
+          <div className="xl:col-span-4 border border-[#2C2B28] bg-[#151515] p-3 flex flex-col justify-between" data-testid="radar-radial-field">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="font-medium text-[#EEEAE4]">Radial Signal Field</span>
+              <span className="font-mono text-[#8A8782]">Closer = Stronger</span>
+            </div>
+            <svg viewBox="0 0 260 260" className="mx-auto my-2 w-full max-w-[260px]" aria-label="Radial signal strength field">
+              {[36, 72, 108].map((rad) => (
+                <circle key={rad} cx="130" cy="130" r={rad} fill="none" stroke="#2C2B28" strokeDasharray={rad === 72 ? "3 3" : undefined} />
               ))}
-            </tbody>
-          </table>
+              <line x1="130" y1="14" x2="130" y2="246" stroke="#2C2B28" />
+              <line x1="14" y1="130" x2="246" y2="130" stroke="#2C2B28" />
+              <circle cx="130" cy="130" r="3" fill="#B99C72" />
+              {sorted.slice(0, 28).map((h, i) => {
+                const deliv = Number(h.metricValues?.deliveryPct ?? 45);
+                const strength = Math.min(1, (Math.abs(h.changePercent) * 6 + deliv * 0.4) / 80);
+                const rDist = 104 - strength * 76;
+                const ang = ((i * 137.5) * Math.PI) / 180;
+                const cx = 130 + Math.cos(ang) * rDist;
+                const cy = 130 + Math.sin(ang) * rDist;
+                const up = h.changePercent >= 0;
+                return (
+                  <g key={h.instrumentId} onClick={() => setStage("company", h.instrumentId, h.symbol)} className="cursor-pointer">
+                    <circle cx={cx} cy={cy} r={i < 6 ? 4.5 : 3} fill={up ? "#EEEAE4" : "#B8796A"} stroke="#0D0D0D" strokeWidth="1" />
+                    {i < 6 && (
+                      <text x={cx + 6} y={cy + 3} fill="#B99C72" fontSize="9" fontFamily="monospace">{h.symbol}</text>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+            <div className="flex justify-between font-mono text-[11px] text-[#8A8782]">
+              <span>● Ivory: Gain + Deliv</span>
+              <span>● Clay: Decline / Pressure</span>
+            </div>
+          </div>
+
+          <div className="xl:col-span-8 max-h-[560px] overflow-y-auto border border-[#2C2B28] bg-[#151515]">
+            <table className="w-full text-left text-[13px]">
+              <thead className="sticky top-0 bg-[#1C1C1C] font-mono text-[12px] text-[#8A8782]">
+                <tr className="h-[32px] border-b border-[#2C2B28]">
+                  <th className="px-3">Symbol</th><th className="px-2">Sector</th>
+                  <th className="px-2 text-right cursor-pointer" onClick={() => setSortCol("lastPrice")}>Close ₹</th>
+                  <th className="px-2 text-right cursor-pointer" onClick={() => setSortCol("changePercent")}>Chg %</th>
+                  <th className="px-2 text-right">Deliv %</th><th className="px-2 text-right">Turn Cr</th>
+                  <th className="px-3">Invalidation / Caveat</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {sorted.map((h) => (
+                  <tr key={h.instrumentId} onClick={() => setStage("company", h.instrumentId, h.symbol)} className="h-[33px] cursor-pointer border-b border-[#2C2B28]/50 hover:bg-[#1C1C1C]">
+                    <td className="px-3 text-[#B99C72]">{h.symbol}</td>
+                    <td className="px-2 font-sans text-[12px] text-[#8A8782]">{h.sector || "—"}</td>
+                    <td className="px-2 text-right">{formatINR(h.lastPrice)}</td>
+                    <td className={`px-2 text-right ${h.changePercent >= 0 ? "text-[#EEEAE4]" : "text-[#B8796A]"}`}>{formatPercentChange(h.changePercent)}</td>
+                    <td className="px-2 text-right">{String(h.metricValues?.deliveryPct ?? "—")}%</td>
+                    <td className="px-2 text-right">{String(h.metricValues?.turnoverCr ?? "—")}</td>
+                    <td className="px-3 font-sans text-[12px] text-[#D4A857]">{h.invalidationCondition}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -467,23 +506,23 @@ export function DerivativesStage() {
 
   return (
     <div className="space-y-4" data-testid="stage-derivatives">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
         <div>
-          <h1 className="font-display text-2xl font-medium text-[#F2EFE8]">Derivatives, OI Concentration & Payoff</h1>
-          <p className="text-[12px] text-[#9A9FAE]">
+          <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Derivatives, OI Concentration & Payoff</h1>
+          <p className="text-[12px] text-[#8A8782]">
             NSE FO Bhavcopy EOD · Synthetic F={chain?.forwardPrice ?? spot} · PCR(OI) {chain?.pcrOi ?? "—"} · Max Pain {chain ? formatINR(chain.maxPain) : "—"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <select value={underlying} onChange={(e) => { setUnderlying(e.target.value); setExpiry(undefined); }} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2.5 py-1 font-mono text-[#F2EFE8]">
+          <select value={underlying} onChange={(e) => { setUnderlying(e.target.value); setExpiry(undefined); }} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2.5 py-1 font-mono text-[#EEEAE4]">
             <option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="RELIANCE">RELIANCE</option>
           </select>
           {chain?.availableExpiries && (
-            <select value={chain.expiry} onChange={(e) => setExpiry(e.target.value)} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2.5 py-1 font-mono text-[#D8B878]">
+            <select value={chain.expiry} onChange={(e) => setExpiry(e.target.value)} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2.5 py-1 font-mono text-[#B99C72]">
               {chain.availableExpiries.map((ex) => <option key={ex} value={ex}>{ex}</option>)}
             </select>
           )}
-          <select value={strategyKind} onChange={(e) => setStrategyKind(e.target.value as "bull_call" | "iron_condor" | "straddle")} className="rounded-[3px] border border-[#252A38] bg-[#11131B] px-2.5 py-1 text-[#F2EFE8]">
+          <select value={strategyKind} onChange={(e) => setStrategyKind(e.target.value as "bull_call" | "iron_condor" | "straddle")} className="rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2.5 py-1 text-[#EEEAE4]">
             <option value="bull_call">Bull Call Spread</option><option value="iron_condor">Iron Condor</option><option value="straddle">Long Straddle</option>
           </select>
         </div>
@@ -492,18 +531,18 @@ export function DerivativesStage() {
       {/* OI by Strike ECharts + Theoretical Payoff side-by-side */}
       <div className="grid gap-4 lg:grid-cols-2">
         {chain && (
-          <div className="border border-[#252A38] bg-[#11131B] p-3">
-            <div className="mb-1 text-[12px] text-[#9A9FAE]">Open Interest by Strike (Blue=Call OI · Coral=Put OI)</div>
+          <div className="border border-[#2C2B28] bg-[#151515] p-3">
+            <div className="mb-1 text-[12px] text-[#8A8782]">Open Interest by Strike (Ivory=Call OI · Clay=Put OI)</div>
             <AtlasEChart
               height={220}
               option={{
                 tooltip: { trigger: "axis" },
                 grid: { left: 60, right: 20, top: 15, bottom: 25 },
-                xAxis: { type: "category", data: chain.strikes.map((s) => s.strike), axisLabel: { color: "#9A9FAE", fontSize: 11 } },
-                yAxis: { type: "value", axisLabel: { color: "#9A9FAE", fontSize: 11 }, splitLine: { lineStyle: { color: "#252A38" } } },
+                xAxis: { type: "category", data: chain.strikes.map((s) => s.strike), axisLabel: { color: "#8A8782", fontSize: 11 } },
+                yAxis: { type: "value", axisLabel: { color: "#8A8782", fontSize: 11 }, splitLine: { lineStyle: { color: "#2C2B28" } } },
                 series: [
-                  { name: "Call OI", type: "bar", data: chain.strikes.map((s) => s.callOi), itemStyle: { color: "#8FB4FF" } },
-                  { name: "Put OI", type: "bar", data: chain.strikes.map((s) => s.putOi), itemStyle: { color: "#E8786B" } },
+                  { name: "Call OI", type: "bar", data: chain.strikes.map((s) => s.callOi), itemStyle: { color: "#EEEAE4" } },
+                  { name: "Put OI", type: "bar", data: chain.strikes.map((s) => s.putOi), itemStyle: { color: "#B8796A" } },
                 ],
               }}
             />
@@ -511,23 +550,23 @@ export function DerivativesStage() {
         )}
 
         {payoff && (
-          <div className="border border-[#252A38] bg-[#11131B] p-3 space-y-2">
+          <div className="border border-[#2C2B28] bg-[#151515] p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-              <span className="text-[#D8B878]">Payoff Simulation (Max {payoff.maxProfit !== null ? formatINR(payoff.maxProfit) : "∞"} / Loss {payoff.maxLoss !== null ? formatINR(payoff.maxLoss) : "∞"} · BE: {payoff.breakevens.join(", ")})</span>
-              <span className="font-mono text-[#9A9FAE]">DTE {daysLeft}d · IV {ivShift >= 0 ? `+${ivShift}` : ivShift}%</span>
+              <span className="text-[#B99C72]">Payoff Simulation (Max {payoff.maxProfit !== null ? formatINR(payoff.maxProfit) : "∞"} / Loss {payoff.maxLoss !== null ? formatINR(payoff.maxLoss) : "∞"} · BE: {payoff.breakevens.join(", ")})</span>
+              <span className="font-mono text-[#8A8782]">DTE {daysLeft}d · IV {ivShift >= 0 ? `+${ivShift}` : ivShift}%</span>
             </div>
-            <div className="flex gap-4 text-[12px] text-[#9A9FAE]">
-              <label className="flex-1">DTE: <input type="range" min={1} max={30} value={daysLeft} onChange={(e) => setDaysLeft(Number(e.target.value))} className="w-24 accent-[#D8B878]" /></label>
-              <label className="flex-1">IV Shift: <input type="range" min={-8} max={15} value={ivShift} onChange={(e) => setIvShift(Number(e.target.value))} className="w-24 accent-[#D8B878]" /></label>
+            <div className="flex gap-4 text-[12px] text-[#8A8782]">
+              <label className="flex-1">DTE: <input type="range" min={1} max={30} value={daysLeft} onChange={(e) => setDaysLeft(Number(e.target.value))} className="w-24 accent-[#B99C72]" /></label>
+              <label className="flex-1">IV Shift: <input type="range" min={-8} max={15} value={ivShift} onChange={(e) => setIvShift(Number(e.target.value))} className="w-24 accent-[#B99C72]" /></label>
             </div>
             <AtlasEChart
               height={170}
               option={{
                 tooltip: { trigger: "axis" },
                 grid: { left: 55, right: 15, top: 10, bottom: 22 },
-                xAxis: { type: "category", data: payoff.payoffCurve.map((p) => p.spot), axisLabel: { color: "#9A9FAE", fontSize: 11 } },
-                yAxis: { type: "value", axisLabel: { color: "#9A9FAE", fontSize: 11 }, splitLine: { lineStyle: { color: "#252A38" } } },
-                series: [{ type: "line", data: payoff.payoffCurve.map((p) => p.pnl), lineStyle: { color: "#D8B878", width: 2 }, itemStyle: { color: "#D8B878" } }],
+                xAxis: { type: "category", data: payoff.payoffCurve.map((p) => p.spot), axisLabel: { color: "#8A8782", fontSize: 11 } },
+                yAxis: { type: "value", axisLabel: { color: "#8A8782", fontSize: 11 }, splitLine: { lineStyle: { color: "#2C2B28" } } },
+                series: [{ type: "line", data: payoff.payoffCurve.map((p) => p.pnl), lineStyle: { color: "#B99C72", width: 2 }, itemStyle: { color: "#B99C72" } }],
               }}
             />
           </div>
@@ -535,27 +574,27 @@ export function DerivativesStage() {
       </div>
 
       {chain && (
-        <div className="max-h-72 overflow-y-auto border border-[#252A38] bg-[#11131B]">
+        <div className="max-h-72 overflow-y-auto border border-[#2C2B28] bg-[#151515]">
           <table className="w-full text-right font-mono text-[13px]">
-            <thead className="sticky top-0 bg-[#171A24] text-[12px] text-[#9A9FAE]">
-              <tr className="h-[32px] border-b border-[#252A38]">
+            <thead className="sticky top-0 bg-[#1C1C1C] text-[12px] text-[#8A8782]">
+              <tr className="h-[32px] border-b border-[#2C2B28]">
                 <th className="px-2">Call OI</th><th className="px-2">Call Delta</th><th className="px-2">Call IV</th><th className="px-2">Call LTP</th>
-                <th className="px-2 text-center text-[#D8B878]">Strike</th>
+                <th className="px-2 text-center text-[#B99C72]">Strike</th>
                 <th className="px-2">Put LTP</th><th className="px-2">Put IV</th><th className="px-2">Put Delta</th><th className="px-2">Put OI</th>
               </tr>
             </thead>
             <tbody>
               {chain.strikes.map((s) => (
-                <tr key={s.strike} className={`h-[30px] border-t border-[#252A38]/60 hover:bg-[#171A24] ${Math.abs(s.strike - atm) <= step / 2 ? "bg-[#171A24]" : ""}`}>
-                  <td className="px-2 text-[#8FB4FF]">{s.callOi.toLocaleString("en-IN")}</td>
-                  <td className="px-2 text-[#9A9FAE]">{s.callGreeks?.delta?.toFixed(2) ?? "—"}</td>
-                  <td className="px-2 text-[#9A9FAE]">{s.callIv && s.callIv > 0 ? `${s.callIv.toFixed(1)}%` : "N/A"}</td>
+                <tr key={s.strike} className={`h-[30px] border-t border-[#2C2B28]/60 hover:bg-[#1C1C1C] ${Math.abs(s.strike - atm) <= step / 2 ? "bg-[#1C1C1C]" : ""}`}>
+                  <td className="px-2 text-[#EEEAE4]">{s.callOi.toLocaleString("en-IN")}</td>
+                  <td className="px-2 text-[#8A8782]">{s.callGreeks?.delta?.toFixed(2) ?? "—"}</td>
+                  <td className="px-2 text-[#8A8782]">{s.callIv && s.callIv > 0 ? `${s.callIv.toFixed(1)}%` : "N/A"}</td>
                   <td className="px-2">{s.callLtp.toFixed(2)}</td>
-                  <td className="px-2 text-center font-medium text-[#D8B878]">{s.strike}</td>
+                  <td className="px-2 text-center font-medium text-[#B99C72]">{s.strike}</td>
                   <td className="px-2">{s.putLtp.toFixed(2)}</td>
-                  <td className="px-2 text-[#9A9FAE]">{s.putIv && s.putIv > 0 ? `${s.putIv.toFixed(1)}%` : "N/A"}</td>
-                  <td className="px-2 text-[#9A9FAE]">{s.putGreeks?.delta?.toFixed(2) ?? "—"}</td>
-                  <td className="px-2 text-[#E8786B]">{s.putOi.toLocaleString("en-IN")}</td>
+                  <td className="px-2 text-[#8A8782]">{s.putIv && s.putIv > 0 ? `${s.putIv.toFixed(1)}%` : "N/A"}</td>
+                  <td className="px-2 text-[#8A8782]">{s.putGreeks?.delta?.toFixed(2) ?? "—"}</td>
+                  <td className="px-2 text-[#B8796A]">{s.putOi.toLocaleString("en-IN")}</td>
                 </tr>
               ))}
             </tbody>
@@ -594,20 +633,20 @@ export function ReplayStage() {
 
   return (
     <div className="space-y-3" data-testid="stage-replay">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252A38] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2B28] pb-2">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl font-medium text-[#F2EFE8]">Causal Market Replay</h1>
+            <h1 className="font-display text-2xl font-medium text-[#EEEAE4]">Causal Market Replay</h1>
             <StatusBadge status="simulated" label="SIMULATED REPLAY · NO REAL ORDERS" />
           </div>
-          <p className="text-[12px] text-[#9A9FAE]">Server truncates all bars &gt; {cutoff} so zero future candles reach browser state.</p>
+          <p className="text-[12px] text-[#8A8782]">Server truncates all bars &gt; {cutoff} so zero future candles reach browser state.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <input value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-32 rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 font-mono text-[#F2EFE8]" />
+          <input value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-32 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 font-mono text-[#EEEAE4]" />
           <InstrumentButton size="sm" onClick={() => { const nx = Math.max(10, cursor - 1); setCursor(nx); if (dates[nx]) loadReplay(symbol, dates[nx]); }}>← Prev</InstrumentButton>
-          <span className="font-mono text-[#D8B878]">{cutoff} ({cursor + 1}/{dates.length})</span>
+          <span className="font-mono text-[#B99C72]">{cutoff} ({cursor + 1}/{dates.length})</span>
           <InstrumentButton size="sm" onClick={() => { const nx = Math.min(dates.length - 1, cursor + 1); setCursor(nx); if (dates[nx]) loadReplay(symbol, dates[nx]); }}>Next Bar →</InstrumentButton>
-          <input type="number" value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#252A38] bg-[#11131B] px-2 py-1 font-mono text-[#F2EFE8]" />
+          <input type="number" value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-16 rounded-[3px] border border-[#2C2B28] bg-[#151515] px-2 py-1 font-mono text-[#EEEAE4]" />
           <InstrumentButton
             size="sm"
             variant="primary"
@@ -631,15 +670,15 @@ export function ReplayStage() {
       )}
 
       {simOrders.length > 0 && (
-        <table className="w-full border border-[#252A38] bg-[#11131B] font-mono text-[13px]">
-          <thead className="bg-[#171A24] text-left text-[12px] text-[#9A9FAE]">
+        <table className="w-full border border-[#2C2B28] bg-[#151515] font-mono text-[13px]">
+          <thead className="bg-[#1C1C1C] text-left text-[12px] text-[#8A8782]">
             <tr className="h-[30px]"><th className="px-3">Instrument</th><th className="px-2">Side</th><th className="px-2">Qty</th><th className="px-2 text-right">Simulated Fill ₹</th><th className="px-3 text-right">Mode</th></tr>
           </thead>
           <tbody>
             {simOrders.slice(0, 8).map((o) => (
-              <tr key={String(o.id)} className="h-[30px] border-t border-[#252A38]">
-                <td className="px-3 text-[#D8B878]">{String(o.instrumentId)}</td>
-                <td className="px-2 text-[#8FB4FF]">{String(o.side)}</td>
+              <tr key={String(o.id)} className="h-[30px] border-t border-[#2C2B28]">
+                <td className="px-3 text-[#B99C72]">{String(o.instrumentId)}</td>
+                <td className="px-2 text-[#EEEAE4]">{String(o.side)}</td>
                 <td className="px-2">{String(o.quantity)}</td>
                 <td className="px-2 text-right">{formatINR(Number(o.fillPrice || 0))}</td>
                 <td className="px-3 text-right"><StatusBadge status="simulated" label="SIMULATED" /></td>

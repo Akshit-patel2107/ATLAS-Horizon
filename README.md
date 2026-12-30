@@ -1,27 +1,17 @@
-# ATLAS Horizon — Obsidian Instrument
+# ATLAS Horizon — Financial Intelligence & Research Observatory
 
-**Professional Indian Market Intelligence, Derivatives Lab & Evidence-Grounded Research Environment**  
-Primary markets: **NSE & BSE** · Theme: **Obsidian Instrument** · Zero green, zero fabricated data.
+**Primary markets:** NSE & BSE · **Design System:** Void (`#0D0D0D`), Ivory (`#EEEAE4`), Amber (`#B99C72`), Clay (`#B8796A`) · **Zero green, zero fabricated prices**
 
 ## Key Capabilities
-- **91-Session Official NSE/BSE Data Pipeline:** Vectorized DuckDB + Parquet ingestion (`services/market-data/bhavcopy.py`) across 91 NSE UDiFF CM Bhavcopy sessions (`Aug–Dec 2026`), BSE CM Bhavcopy, NSE Delivery (`sec_bhavdata_full`), NSE Indices (`ind_close_all`), and NSE F&O (`BhavCopy_NSE_FO`) — keyed cleanly by **ISIN** across **7,529** securities (`341,705` daily equity bars, `15,197` index bars, `43,633` F&O contracts).
-- **Public Feeds & CSV Workflows:** Live public AMFI Mutual Fund NAVs (`portal.amfiindia.com/spages/NAVAll.txt` with 8-column parsing & 1h local cache), Mint Markets & RBI Press Releases RSS feeds, plus flexible CSV column mapping for Portfolios, Option Chains, and Consolidated/Standalone Corporate Filings.
-- **Fixed-Viewport Obsidian Instrument Terminal (`/app`):**
-  - `⌘K` Command Bar (`cmdk`) searching across ISIN, NSE symbol, BSE scrip code, stages, and natural-language AI queries.
-  - Resizable Watchlist (`204px`) with 14-day SVG sparklines, center focus stage, resizable Bottom Dock (`Events`, `News`, `Matches`, `Notes`), and `Ctrl/⌘+J` Right Context Panel (`ATLAS Read & AI`).
-  - **5-Lens Company Workspace:** `Price` (synchronized Price/Volume + lower RSI/MACD pane, live OHLCV+SMA legend, Candlesticks, Hollow Ice/Coral, OHLC, Line, Area, Baseline, Heikin-Ashi, Log/Percent modes, H-Line/Trend/Ray/Rect/Fib/Measure tools with undo), `Business` (Filing Changes `QoQ`/`YoY` diff), `Events`, `Derivatives` (put-call parity IV & Greeks), and `Risk`, plus 3-subject Split Compare.
-  - **Standout Modules:** `ATLAS Read` & `What Followed Similar Days`, `Thesis Tracker` (Hold/Weakening/Broken numeric rules), `Trading Mirror` & `Risk Before Entry`, purged walk-forward `Forecasting` with automatic `"No reliable edge"` suppression, Causal `Market Replay`, Statutory-Cost `Backtester`, and `SIMULATED` Paper Desk.
-  - **ATLAS AI Gateway:** Configurable `GeminiGateway` (`gemini-2.5-flash`) + local `Ollama` (`qwen2.5:3b` recommended on 15.6 GB RAM) + deterministic tool-grounded fallback, unmatched-number verifier, free-tier privacy guard, `PUBLIC` knowledge-only gate, and multilingual support (`en`, `hi`, `gu`, `hinglish`).
-- **Product-First Homepage (`/`):** Lightweight Charts showcase, interactive radar filter demo, capability walkthrough, and FAQ with explicit `SAMPLE DATA` badges.
-
-## Legal & Compliance Model (`docs/LEGAL.md`)
-- **`PERSONAL` Mode (Default locally):** Reads local NSE/BSE EOD Bhavcopy archives on your machine; read-only Groww BYOB adapter (`providers/broker/adapters.py`) supports per-user token configuration (`GROWW_ACCESS_TOKEN`).
-- **`PUBLIC` Mode Lock (`ATLAS_PUBLIC_MODE=true` or header toggle):** Returns HTTP `403` across exchange quotes, candles, forecasts, similar-day panels, replay, and paper trading until an exchange redistribution licence is obtained, while keeping `Trading Mirror`, `Risk Before Entry`, `Filing Changes`, `Thesis Tracker`, AMFI NAVs, and static-knowledge AI active.
-
-## Architecture
-- **Frontend:** Next.js 15 App Router, React 19, TypeScript, Tailwind CSS v4, TradingView Lightweight Charts, Apache ECharts, `cmdk`, Zustand (`apps/web`, `packages/*`).
-- **Backend:** FastAPI, Pydantic v2, SQLAlchemy async (SQLite default / PostgreSQL + pgvector supported), DuckDB + Parquet (`apps/api`, `services/*`, `providers/*`, `infrastructure/*`).
-- **Contracts:** Auto-generated OpenAPI TypeScript schema via `scripts/gen_types.py` -> `packages/types/src/generated.ts`.
+- **Dot-Matrix Observatory Homepage (`/`):** Animated Magnolia cross-pixel bloom, Bayer 4×4 ordered-dithered rotating orb, and reaching particle figures over flowing contours paired with interactive Sector Explorer, live Lightweight Charts sample preview, Opportunity Radar, live Risk Before Entry widget, and 4 clickable Investigation stages.
+- **Observatory Workspace (`/app` — No Permanent Left Sidebar):**
+  - **Top Investigation Trail** (`NSE → Today → ...`), `⌘K` Command Bar (`cmdk`), Beginner / Expert mode switch, and `PUBLIC` / `PERSONAL` compliance toggle.
+  - **Bottom-Centre Orbit Switcher** connecting `Today`, `Universe`, `Radar`, `Research`, `Derivatives`, `Lab`, `Replay`, `Portfolio`, `Theses`, `Mirror`, `Forecast`, `Intel`, and `Account`.
+  - **Right Context Rail:** Empirical `ATLAS Read` & `What Followed Similar Days` (`>= 8` threshold), `Watchlist (8)` SVG sparklines, and Mint/RBI wires + workspace notes.
+  - **Expandable Bottom `Ask ATLAS` Dock:** Toggles between compact dock and full-screen observatory answer layout separating verified Facts, Deterministic Calculations, Interpretation, Counter-evidence, Missing Data, and Sources (`en`, `hi`, `gu`, `hinglish`).
+- **91-Session NSE/BSE UDiFF Archive & Public Feeds:** Vectorized DuckDB + Parquet pipeline across **7,529** ISIN-keyed securities (`341,705` daily CM bars, `15,197` index bars, `43,633` F&O contracts), live `portal.amfiindia.com` 8-column AMFI Mutual Fund NAVs, Mint/RBI RSS, and CSV imports for portfolios, option chains, and filings.
+- **Real Charts & Radial Radar:** Synchronized Lightweight Charts dual panes (`Price/Volume` + `RSI(14)/MACD`), crosshair OHLCV+SMA legend, 8 chart modes, drawing persistence, ECharts sqrt-scaled Sector Treemap, and concentric **Radial Signal Field** in Opportunity Radar.
+- **Standout Quantitative & Governance Features:** `Thesis Tracker`, `Filing Changes` (`QoQ`/`YoY` diff), `Trading Mirror` & `Risk Before Entry`, purged walk-forward `Forecasting` with `"No reliable edge"` suppression, causal `Replay`, statutory-cost `Backtester`, `SIMULATED` Paper Orders, read-only `GrowwPrivateAdapter` (`providers/broker/adapters.py`), `GeminiGateway` + `qwen2.5:3b` Ollama recommendation, `docs/LEGAL.md`, and DPDP data export/deletion.
 
 ## Running Locally (Windows PowerShell)
 ```powershell
@@ -38,5 +28,6 @@ corepack.cmd pnpm exec next start -H 127.0.0.1 -p 3010
 - Backend tests: `.venv\Scripts\python.exe -m pytest -v` (`33 passed, 1 skipped` Postgres)
 - Frontend unit tests: `cd apps\web; corepack.cmd pnpm exec vitest run` (`3 passed`)
 - End-to-End Playwright: `cd apps\web; $env:ATLAS_SKIP_SERVERS="1"; corepack.cmd pnpm exec playwright test` (`2 passed`)
+- Multi-Viewport Chromium Audit: `AFTER_AUDIT_TOTAL=41 BAD=0` across `1920×1080`, `1440×900`, `1366×768`, and `390×844`
 
 See [BUILD_REPORT.md](BUILD_REPORT.md), [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md), and [docs/LEGAL.md](docs/LEGAL.md).

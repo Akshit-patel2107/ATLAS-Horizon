@@ -1,5 +1,5 @@
 import React from "react";
-import { directionGlyph, formatINR, formatPercentChange } from "@atlas/shared";
+import { directionGlyph, formatPercentChange } from "@atlas/shared";
 
 export interface InstrumentButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -18,10 +18,10 @@ export function InstrumentButton({
   ...rest
 }: InstrumentButtonProps) {
   const palette = {
-    primary: { bg: "#D8B878", fg: "#07080D", border: "#D8B878" },
-    secondary: { bg: "#11131B", fg: "#F2EFE8", border: "#252A38" },
-    ghost: { bg: "transparent", fg: "#9A9FAE", border: "transparent" },
-    danger: { bg: "rgba(232, 120, 107, 0.14)", fg: "#E8786B", border: "#E8786B" },
+    primary: { bg: "#EEEAE4", fg: "#0D0D0D", border: "#EEEAE4" },
+    secondary: { bg: "#151515", fg: "#EEEAE4", border: "#2C2B28" },
+    ghost: { bg: "transparent", fg: "#8A8782", border: "transparent" },
+    danger: { bg: "rgba(184, 121, 106, 0.14)", fg: "#B8796A", border: "#B8796A" },
   }[variant];
 
   return (
@@ -57,7 +57,7 @@ export function MetricWithChange({ label, valueText, changePct, tooltip, onInspe
   const hasChange = changePct !== undefined && changePct !== null && Number.isFinite(changePct);
   const up = hasChange && (changePct as number) > 0;
   const down = hasChange && (changePct as number) < 0;
-  const dirColor = up ? "#8FB4FF" : down ? "#E8786B" : "#9A9FAE";
+  const dirColor = up ? "#EEEAE4" : down ? "#B8796A" : "#8A8782";
 
   return (
     <div
@@ -66,16 +66,16 @@ export function MetricWithChange({ label, valueText, changePct, tooltip, onInspe
       style={{ cursor: onInspectEvidence ? "pointer" : "default" }}
       onClick={onInspectEvidence}
     >
-      <div className="flex items-center gap-1.5" style={{ fontSize: "12px", color: "#9A9FAE" }}>
+      <div className="flex items-center gap-1.5" style={{ fontSize: "12px", color: "#8A8782" }}>
         <span>{label}</span>
         {onInspectEvidence && (
-          <span aria-hidden="true" style={{ color: "#D8B878", fontSize: "12px" }}>
+          <span aria-hidden="true" style={{ color: "#B99C72", fontSize: "12px" }}>
             ↗
           </span>
         )}
       </div>
       <div className="flex items-baseline gap-2.5 mt-1 tabular-nums">
-        <span style={{ fontSize: "18px", fontWeight: 500, color: "#F2EFE8" }}>{valueText}</span>
+        <span style={{ fontSize: "18px", fontWeight: 500, color: "#EEEAE4" }}>{valueText}</span>
         {hasChange && (
           <span style={{ fontSize: "13px", fontWeight: 500, color: dirColor }}>
             {directionGlyph(changePct)} {formatPercentChange(changePct)}
@@ -88,7 +88,7 @@ export function MetricWithChange({ label, valueText, changePct, tooltip, onInspe
 
 export function SourceLine({ source, asOf, note }: { source: string; asOf?: string; note?: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "#9A9FAE", fontSize: "12px" }}>
+    <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "#8A8782", fontSize: "12px" }}>
       <span>Source: {source}</span>
       {asOf && <span className="tabular-nums">· As of {asOf}</span>}
       {note && <span>· {note}</span>}
@@ -96,30 +96,40 @@ export function SourceLine({ source, asOf, note }: { source: string; asOf?: stri
   );
 }
 
+// Section 6: "Loading (particles gather into the shape of the content)"
 export function InstrumentSkeleton({ lines = 3 }: { lines?: number }) {
+  const cols = 18;
   return (
-    <div className="space-y-3 py-4" aria-busy="true" aria-label="Loading market instrument">
-      {Array.from({ length: lines }).map((_, idx) => (
-        <div
-          key={idx}
-          className="h-4 rounded"
-          style={{
-            width: idx === 0 ? "45%" : idx === 1 ? "80%" : "62%",
-            backgroundColor: "#171A24",
-          }}
-        />
-      ))}
+    <div className="space-y-3 py-4 border border-[#2C2B28] bg-[#151515] px-4 rounded-[3px]" aria-busy="true" aria-label="Gathering market evidence">
+      <div className="text-[12px] font-mono text-[#B99C72]">Gathering verified records…</div>
+      <div className="space-y-2">
+        {Array.from({ length: lines }).map((_, r) => (
+          <div key={r} className="flex items-center gap-1.5">
+            {Array.from({ length: r === 0 ? 10 : r % 2 === 1 ? cols : 14 }).map((__, c) => (
+              <span
+                key={c}
+                aria-hidden="true"
+                className="atlas-particle-dot inline-block h-[4px] w-[4px]"
+                style={{
+                  backgroundColor: (r + c) % 5 === 0 ? "#B99C72" : "#EEEAE4",
+                  animationDelay: `${((r * 7 + c * 3) % 12) * 85}ms`,
+                }}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 export function EmptyState({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
   return (
-    <div className="py-10 px-6 rounded-lg" style={{ backgroundColor: "#11131B", border: "1px solid #252A38" }}>
-      <h3 className="text-lg m-0" style={{ color: "#F2EFE8" }}>
+    <div className="py-8 px-5 rounded-[3px]" style={{ backgroundColor: "#151515", border: "1px solid #2C2B28" }}>
+      <h3 className="text-lg m-0 font-display" style={{ color: "#EEEAE4" }}>
         {title}
       </h3>
-      <p className="text-sm mt-2 mb-0" style={{ color: "#9A9FAE", maxWidth: "52ch" }}>
+      <p className="text-sm mt-2 mb-0" style={{ color: "#8A8782", maxWidth: "56ch" }}>
         {detail}
       </p>
       {action && <div className="mt-4">{action}</div>}
@@ -131,14 +141,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div
       role="alert"
-      className="py-4 px-5 rounded-lg flex flex-wrap items-center justify-between gap-4"
-      style={{ backgroundColor: "rgba(232, 120, 107, 0.08)", border: "1px solid #E8786B" }}
+      className="py-4 px-5 rounded-[3px] flex flex-wrap items-center justify-between gap-4"
+      style={{ backgroundColor: "rgba(184, 121, 106, 0.08)", border: "1px solid #B8796A" }}
     >
       <div>
-        <div className="text-sm font-medium" style={{ color: "#E8786B" }}>
+        <div className="text-sm font-medium" style={{ color: "#B8796A" }}>
           Unable to complete request
         </div>
-        <div className="text-xs mt-1" style={{ color: "#F2EFE8" }}>
+        <div className="text-xs mt-1" style={{ color: "#EEEAE4" }}>
           {message}
         </div>
       </div>
@@ -164,8 +174,8 @@ export function LensSwitcher<T extends string>({
     <div
       role="tablist"
       aria-label="Context Lenses"
-      className="flex flex-wrap items-center gap-1 pb-3"
-      style={{ borderBottom: "1px solid #252A38" }}
+      className="flex flex-wrap items-center gap-1 pb-2.5"
+      style={{ borderBottom: "1px solid #2C2B28" }}
     >
       {lenses.map((l) => {
         const isSelected = l.id === active;
@@ -179,9 +189,9 @@ export function LensSwitcher<T extends string>({
             onClick={() => onChange(l.id)}
             className="px-3 py-1 rounded-[3px] text-[13px] cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
             style={{
-              backgroundColor: isSelected ? "rgba(216, 184, 120, 0.14)" : "transparent",
-              color: isSelected ? "#D8B878" : "#9A9FAE",
-              border: `1px solid ${isSelected ? "#D8B878" : "transparent"}`,
+              backgroundColor: isSelected ? "rgba(185, 156, 114, 0.16)" : "transparent",
+              color: isSelected ? "#B99C72" : "#8A8782",
+              border: `1px solid ${isSelected ? "#B99C72" : "transparent"}`,
               fontSize: "13px",
               fontWeight: isSelected ? 500 : 400,
             }}

@@ -18,7 +18,7 @@ export function AtlasEChart({ option, height = 280, ariaLabel = "Financial analy
     const instance = echarts.init(el, undefined, { renderer: "svg" });
     instance.setOption({
       backgroundColor: "transparent",
-      textStyle: { color: "#9A9FAE", fontFamily: "'Instrument Sans', system-ui, sans-serif" },
+      textStyle: { color: "#8A8782", fontFamily: "'Instrument Sans', 'Inter Tight', system-ui, sans-serif" },
       ...option,
     });
     const ro = new ResizeObserver(() => instance.resize());

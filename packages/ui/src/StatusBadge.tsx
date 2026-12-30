@@ -36,13 +36,13 @@ export function StatusBadge({ status, label: customLabel, stale = false, source,
   const label = stale ? `${baseText} · STALE` : baseText;
 
   const color =
-    stale || normalized === "delayed" || normalized === "sample" || normalized === "partial"
-      ? "#E6A447"
+    stale || normalized === "delayed" || normalized === "sample" || normalized === "partial" || normalized === "simulated"
+      ? "#D4A857"
       : normalized === "unavailable"
-        ? "#E8786B"
+        ? "#B8796A"
         : normalized === "live" || normalized === "eod" || normalized === "fresh" || normalized === "verified" || normalized === "active"
-          ? "#8FB4FF"
-          : "#D8B878";
+          ? "#EEEAE4"
+          : "#B99C72";
 
   const title = [
     source ? `Source: ${source}` : null,
@@ -65,9 +65,9 @@ export function StatusBadge({ status, label: customLabel, stale = false, source,
         gap: "5px",
         padding: "1px 7px",
         borderRadius: "2px",
-        border: `1px solid ${stale ? "#E6A447" : "#252A38"}`,
-        backgroundColor: "#11131B",
-        color: "#F2EFE8",
+        border: `1px solid ${stale ? "#D4A857" : "#2C2B28"}`,
+        backgroundColor: "#151515",
+        color: "#EEEAE4",
         fontSize: "12px",
         fontWeight: 500,
         letterSpacing: "0.04em",
