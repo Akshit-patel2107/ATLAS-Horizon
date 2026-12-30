@@ -86,6 +86,7 @@ function SubjectPanel({
   const [currFText, setCurrFText] = useState("Revenue Cr: 244500 | p.15\nEBITDA Cr: 41100 | p.15\nNet Debt/Equity: 0.39 | p.19\nNew Energy Capex Cr: 12400 | p.21");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (publicMode) {
@@ -247,10 +248,15 @@ function SubjectPanel({
                 <InstrumentButton
                   size="sm"
                   onClick={async () => {
+                    setActionErr(null);
                     if (!compareSymbol.trim()) { setCompareCandles(null); setPercentMode(false); return; }
-                    const res = await atlasApi.candles(compareSymbol.trim().toUpperCase(), "1d", 250);
-                    setCompareCandles(res.candles);
-                    setPercentMode(true);
+                    try {
+                      const res = await atlasApi.candles(compareSymbol.trim().toUpperCase(), "1d", 250);
+                      setCompareCandles(res.candles);
+                      setPercentMode(true);
+                    } catch (e) {
+                      setActionErr(e instanceof Error ? e.message : `Symbol '${compareSymbol}' not found`);
+                    }
                   }}
                 >
                   % Cmp
@@ -258,6 +264,7 @@ function SubjectPanel({
               </div>
             )}
           </div>
+          {actionErr && <div className="border border-[#B8796A] bg-[#0D0D0D] px-2.5 py-1 text-[12px] text-[#B8796A]">{actionErr}</div>}
 
           <AtlasChart
             symbolLabel={metaName.split(" ")[0] || subjectId}

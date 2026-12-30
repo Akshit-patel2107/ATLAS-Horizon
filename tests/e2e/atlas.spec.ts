@@ -16,10 +16,12 @@ test("Homepage showcases Void/Ivory dot-matrix Bloom/Orb/Horizon artwork, intera
   await expect(page.getByTestId("atlas-app-shell")).toBeVisible({ timeout: 15_000 });
 });
 
-test("Inner /app Observatory runs Investigation Trail, Orbit Switcher, Radial Radar, Multi-Pane Chart + ATLAS Read & Ask ATLAS Dock without errors", async ({ page }) => {
+test("Inner /app Observatory runs Analyse Market, Analyse Company, Ask ATLAS Dock, Orbit Switcher, Radial Radar, Multi-Pane Chart + ATLAS Read without errors", async ({ page }) => {
   const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
   const failedReqs: string[] = [];
   page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
+  page.on("pageerror", (err) => { pageErrors.push(err.message); });
   page.on("response", (r) => { if (r.status() >= 400 && !r.url().includes("favicon")) failedReqs.push(`${r.status()} ${r.url()}`); });
 
   await page.goto("/app");
@@ -27,9 +29,18 @@ test("Inner /app Observatory runs Investigation Trail, Orbit Switcher, Radial Ra
   await expect(page.getByTestId("investigation-trail")).toBeVisible();
   await expect(page.getByTestId("orbit-switcher")).toBeVisible();
 
-  // Toggle Bottom Ask ATLAS dock
-  await page.getByTestId("ask-atlas-toggle").click();
-  await expect(page.getByTestId("ask-atlas-dock")).toBeVisible();
+  // Click "Analyse Market" -> Ask ATLAS dock must open cleanly with structured report & zero React crash!
+  await page.getByRole("button", { name: "Analyse Market" }).click();
+  await expect(page.getByTestId("ask-atlas-dock")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("ai-structured-report")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/NIFTY 50/i);
+
+  // Ask a direct Hindi/Hinglish/custom question via Ask ATLAS input
+  await page.getByTestId("ai-drawer-input").fill("RELIANCE ka RSI aur trend kaise hai?");
+  await page.getByTestId("ask-atlas-dock").getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/RELIANCE/i, { timeout: 10_000 });
+
+  // Collapse Ask ATLAS dock cleanly
   await page.getByTestId("ask-atlas-toggle").click();
 
   // Ctrl+K search -> TCS
@@ -44,6 +55,15 @@ test("Inner /app Observatory runs Investigation Trail, Orbit Switcher, Radial Ra
   await expect(page.getByTestId("chart-ohlc-legend")).toBeVisible();
   await expect(page.getByTestId("evidence-drawer")).toBeVisible();
 
+  // Click "Analyse" inside Company Workspace -> verifies TCS technical synthesis & sources render cleanly
+  await page.getByTestId("stage-company").getByRole("button", { name: "Analyse" }).click();
+  await expect(page.getByTestId("ask-atlas-dock")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/TCS/i, { timeout: 10_000 });
+  await expect(page.getByTestId("ai-structured-report")).toContainText(/RSI\(14\)/i);
+
+  // Collapse dock before checking remaining stages
+  await page.getByTestId("ask-atlas-toggle").click();
+
   // Radial Radar check
   await page.getByTestId("stage-btn-radar").click();
   await expect(page.getByTestId("stage-radar")).toBeVisible({ timeout: 10_000 });
@@ -55,6 +75,7 @@ test("Inner /app Observatory runs Investigation Trail, Orbit Switcher, Radial Ra
     await expect(page.getByTestId(`stage-${st}`)).toBeVisible({ timeout: 10_000 });
   }
 
+  expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
   expect(failedReqs).toEqual([]);
 });

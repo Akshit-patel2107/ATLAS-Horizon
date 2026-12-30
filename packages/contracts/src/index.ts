@@ -270,7 +270,7 @@ export interface AIQueryResponse {
     conflictingEvidence?: string[];
     missingData?: string[];
     risks?: string[];
-    sourcesWithDates?: string[];
+    sourcesWithDates?: (string | { source?: string; as_of?: string; timestamp?: string })[];
     confidence?: string;
   };
   modelGateway: {

@@ -1,12 +1,12 @@
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from atlas_api.core.security import get_current_user, get_optional_user
+from atlas_api.core.security import decode_token, get_current_user, get_optional_user
 from atlas_infra.database.models import AIConversation, Holding, Portfolio, User
 from atlas_infra.database.session import get_db
 from atlas_infra.monitoring.audit import record_audit
@@ -39,22 +39,25 @@ class AIQueryReq(BaseModel):
     query: str = Field(min_length=2, max_length=1500)
     language: Optional[str] = None
     provider: Optional[str] = None
+    instrumentId: Optional[str] = None
 
 
 @router.post("/query")
 async def query_atlas_ai(
     req: AIQueryReq,
     request: Request,
+    x_guest_id: Optional[str] = Header(default="guest-local"),
     user: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
+    actor_id = user.id if user is not None else f"guest:{(x_guest_id or 'local')[:32]}"
     user_portfolio = None
-    if user is not None:
-        res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id))
-        pf = res.scalar_one_or_none()
-        if pf:
-            h_res = await db.execute(select(Holding).where(Holding.portfolio_id == pf.id, Holding.user_id == user.id))
-            holdings = h_res.scalars().all()
+    res = await db.execute(select(Portfolio).where(Portfolio.user_id == actor_id).order_by(Portfolio.created_at.asc()))
+    pf = res.scalars().first()
+    if pf:
+        h_res = await db.execute(select(Holding).where(Holding.portfolio_id == pf.id, Holding.user_id == actor_id))
+        holdings = h_res.scalars().all()
+        if holdings:
             try:
                 prov = provider_registry.get(req.provider)
             except PermissionError:
@@ -88,6 +91,7 @@ async def query_atlas_ai(
         query=req.query,
         language=req.language,
         provider_name=req.provider,
+        context_instrument_id=req.instrumentId,
         user_portfolio=user_portfolio,
         db=db,
     )

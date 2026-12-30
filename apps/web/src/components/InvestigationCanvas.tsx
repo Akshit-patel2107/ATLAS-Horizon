@@ -80,6 +80,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
 
   const [aiReport, setAiReport] = useState<AIQueryResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiLang, setAiLang] = useState<"en" | "hi" | "hinglish">("en");
   const [dockNews, setDockNews] = useState<{ title: string; source: string; publishedAt: string; link: string }[]>([]);
@@ -142,11 +143,22 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
   }, [subjects, publicMode]);
 
   const handleAskAi = async (query: string, langOverride?: string) => {
+    const clean = query.trim();
+    if (clean.length < 2) {
+      setBottomDockOpen(true);
+      setAiError("Please enter at least 2 characters for ATLAS Intelligence.");
+      return;
+    }
+    setAiPrompt(clean);
     setBottomDockOpen(true);
     setAiLoading(true);
+    setAiError(null);
     try {
-      const res = await atlasApi.aiQuery(query, langOverride || aiLang, token, subjects[0]);
+      const ctxInstrument = subjects[0];
+      const res = await atlasApi.aiQuery(clean, langOverride || aiLang, token, ctxInstrument);
       setAiReport(res);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "Failed to run ATLAS Intelligence query.");
     } finally {
       setAiLoading(false);
     }
@@ -178,7 +190,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
       style={
         {
           "--atlas-right-w": `${rightPanelWidth}px`,
-          "--atlas-dock-h": `${Math.max(bottomDockHeight, 190)}px`,
+          "--atlas-dock-h": `${Math.max(bottomDockHeight, 236)}px`,
         } as React.CSSProperties
       }
       data-testid="atlas-app-shell"
@@ -310,7 +322,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                 </div>
               </div>
 
-              <div className="grid flex-1 min-h-0 gap-3 overflow-y-auto p-3 lg:grid-cols-12 text-[13px]">
+              <div className={`grid flex-1 min-h-0 gap-3 overflow-y-auto p-3 lg:grid-cols-12 text-[13px] ${askExpanded ? "pb-4" : "pb-16"}`}>
                 <div className="lg:col-span-5 space-y-2">
                   <form onSubmit={(e) => { e.preventDefault(); if (aiPrompt.trim()) handleAskAi(aiPrompt.trim()); }} className="flex gap-1.5">
                     <input value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} data-testid="ai-drawer-input" placeholder="Why did NIFTY move, compare peers, check risks…" className="flex-1 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-2.5 py-1.5 text-[13px] text-[#EEEAE4]" />
@@ -324,25 +336,38 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                     ))}
                   </div>
                   {aiLoading && <div className="font-mono text-[12px] text-[#B99C72]">Gathering evidence & running deterministic tools…</div>}
+                  {aiError && (
+                    <div role="alert" className="rounded-[3px] border border-[#B8796A] bg-[#0D0D0D] px-2.5 py-2 text-[12px] text-[#B8796A]">
+                      {aiError}
+                    </div>
+                  )}
                 </div>
 
                 {/* Structured Answer & Sources Side-by-Side (Section 5.10) */}
                 <div className="lg:col-span-7 overflow-y-auto">
                   {aiReport && sr ? (
-                    <div className="space-y-2 text-[12px]" data-testid="ai-structured-report">
+                    <div className={`space-y-2 text-[12px] transition-opacity ${aiLoading ? "opacity-50" : "opacity-100"}`} data-testid="ai-structured-report">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={aiReport.modelMode === "GEMINI_LIVE" || aiReport.modelMode === "OLLAMA_LIVE" ? "live" : "eod"} label={aiReport.modelMode || "TOOLS"} />
                         <StatusBadge status={aiReport.unmatchedNumbersCheck?.passed ? "live" : "unavailable"} label={aiReport.unmatchedNumbersCheck?.passed ? "All Numbers Verified" : "Unmatched Flag"} />
+                        <span className="font-mono text-[11px] text-[#8A8782]">{aiReport.agentsInvoked.join(" · ")}</span>
+                        {sr.confidence && <span className="font-mono text-[11px] text-[#B99C72]">{sr.confidence}</span>}
                         {aiReport.costEstimate && <span className="font-mono text-[#8A8782]">Est ₹{aiReport.costEstimate.inr}</span>}
                       </div>
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="space-y-1">
-                          <div className="font-medium text-[#EEEAE4]">1. Facts & Sources</div>
-                          {sr.facts?.map((f, i) => <p key={i} className="text-[#8A8782]">• {f}</p>)}
-                          {sr.sourcesWithDates?.map((src, i) => <p key={i} className="font-mono text-[#B99C72]">Source: {src}</p>)}
+                          <div className="font-medium text-[#EEEAE4]">1. Verified Facts & Sources</div>
+                          {sr.facts?.map((f, i) => <p key={i} className="text-[#EEEAE4]/90">• {f}</p>)}
+                          {sr.sourcesWithDates?.map((src, i) => {
+                            const label =
+                              typeof src === "string"
+                                ? src
+                                : `${src.source || "Verified source"}${src.as_of || src.timestamp ? ` (${String(src.as_of || src.timestamp).slice(0, 16)})` : ""}`;
+                            return <p key={i} className="font-mono text-[11px] text-[#B99C72]">Source: {label}</p>;
+                          })}
                         </div>
                         <div className="space-y-1">
-                          <div className="font-medium text-[#B99C72]">2. Interpretation, Risks & Missing Data</div>
+                          <div className="font-medium text-[#B99C72]">2. Synthesis, Counter-Signals & Risks</div>
                           {sr.interpretation?.map((it, i) => <p key={i} className="text-[#EEEAE4]">• {it}</p>)}
                           {sr.conflictingEvidence?.map((cf, i) => <p key={i} className="text-[#8A8782]">Counter-signal: {cf}</p>)}
                           {sr.missingData?.map((md, i) => <p key={i} className="text-[#D4A857]">Missing: {md}</p>)}
@@ -351,7 +376,7 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
                       </div>
                     </div>
                   ) : (
-                    <div className="text-[12px] text-[#8A8782]">Select a quick chip or ask a question. Answers always separate verified Facts, Deterministic Calculations, Interpretation, and Missing Data.</div>
+                    <div className="text-[12px] text-[#8A8782]">Select a quick chip, click <strong className="text-[#EEEAE4] font-normal">Analyse / Analyse Market</strong>, or ask any question. Answers separate verified Facts, Deterministic Calculations, Synthesis, and Missing Data.</div>
                   )}
                 </div>
               </div>
@@ -428,10 +453,17 @@ export function InvestigationCanvas({ initialTicker, initialStage }: { initialTi
 
                   {/* Quick inline Ask ATLAS trigger */}
                   <form onSubmit={(e) => { e.preventDefault(); if (aiPrompt.trim()) handleAskAi(aiPrompt.trim()); }} className="space-y-2 pt-1">
-                    <div className="text-[12px] font-medium text-[#EEEAE4]">Ask about {subjects[0]}</div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium text-[#EEEAE4]">Ask about {subjects[0]}</span>
+                      {aiReport && !bottomDockOpen && (
+                        <button type="button" onClick={() => setBottomDockOpen(true)} className="font-mono text-[11px] text-[#B99C72] hover:underline">
+                          View Report ↓
+                        </button>
+                      )}
+                    </div>
                     <div className="flex gap-1.5">
                       <input value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} placeholder="Why did it move? Any risks?" className="flex-1 rounded-[3px] border border-[#2C2B28] bg-[#0D0D0D] px-2 py-1 text-[12px] text-[#EEEAE4]" />
-                      <InstrumentButton size="sm" variant="primary" type="submit">Ask</InstrumentButton>
+                      <InstrumentButton size="sm" variant="primary" type="submit" disabled={aiLoading}>{aiLoading ? "…" : "Ask"}</InstrumentButton>
                     </div>
                     <div className="flex flex-wrap gap-1 text-[11px]">
                       {["Today's behaviour", "Weekly view", "Compare Nifty", "Risks"].map((chip) => (
