@@ -9,6 +9,8 @@ data/atlas_horizon.db*
 data/atlas_market.duckdb*
 data/parquet/
 data/raw/
+data/cache/
+*.tsbuildinfo
 .env
 *.log
 playwright-report/
