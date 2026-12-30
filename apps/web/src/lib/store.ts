@@ -9,14 +9,17 @@ export type FocusStageKind =
   | "radar"
   | "derivatives"
   | "portfolio"
-  | "replay"
+  | "theses"
+  | "journal"
+  | "forecast"
   | "research"
-  | "paper"
+  | "replay"
   | "intelligence"
   | "settings";
 
 export type CompanyLens = "Price" | "Business" | "Events" | "Derivatives" | "Risk";
 export type DepthMode = "beginner" | "pro";
+export type BottomDockTab = "events" | "news" | "matches" | "notes";
 
 export interface TrailStep {
   id: string;
@@ -35,7 +38,14 @@ interface AtlasWorkspaceState {
   depth: DepthMode;
   publicMode: boolean;
   commandOpen: boolean;
-  evidenceOpen: boolean;
+  rightPanelOpen: boolean;
+  leftPanelOpen: boolean;
+  bottomDockOpen: boolean;
+  bottomDockTab: BottomDockTab;
+  leftPanelWidth: number;
+  rightPanelWidth: number;
+  bottomDockHeight: number;
+  pinnedWatchlist: string[];
   trail: TrailStep[];
   token: string | null;
   user: { id: string; email: string; fullName: string } | null;
@@ -45,31 +55,53 @@ interface AtlasWorkspaceState {
   setDepth: (depth: DepthMode) => void;
   setPublicMode: (v: boolean) => void;
   setCommandOpen: (v: boolean) => void;
-  setEvidenceOpen: (v: boolean) => void;
+  setRightPanelOpen: (v: boolean) => void;
+  setLeftPanelOpen: (v: boolean) => void;
+  setBottomDockOpen: (v: boolean) => void;
+  setBottomDockTab: (tab: BottomDockTab) => void;
+  setLayoutSizes: (sizes: { leftPanelWidth?: number; rightPanelWidth?: number; bottomDockHeight?: number }) => void;
+  togglePinWatchlist: (isin: string) => void;
   setCompareSubject: (index: number, subject: string) => void;
   toggleCompareMode: () => void;
   setAuth: (token: string | null, user: { id: string; email: string; fullName: string } | null) => void;
   jumpToTrail: (step: TrailStep) => void;
-  hydrateTrail: (steps: TrailStep[]) => void;
+  hydrateFromStorage: () => void;
 }
 
-const DEFAULT_ISIN = "INE002A01018"; // RELIANCE (NSE/BSE official)
+const DEFAULT_ISIN = "INE002A01018"; // RELIANCE
+const DEFAULT_WATCHLIST = [
+  "INE002A01018", // RELIANCE
+  "INE467B01029", // TCS
+  "INE040A01034", // HDFCBANK
+  "INE009A01021", // INFY
+  "INE090A01021", // ICICIBANK
+  "INE062A01020", // SBIN
+  "INE397D01024", // BHARTIARTL
+  "INE154A01025", // ITC
+];
 
 export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
   stage: "today",
   subjects: [DEFAULT_ISIN],
   compareMode: false,
   lens: "Price",
-  depth: "beginner",
+  depth: "pro",
   publicMode: false,
   commandOpen: false,
-  evidenceOpen: false,
+  rightPanelOpen: true,
+  leftPanelOpen: true,
+  bottomDockOpen: true,
+  bottomDockTab: "events",
+  leftPanelWidth: 204,
+  rightPanelWidth: 320,
+  bottomDockHeight: 156,
+  pinnedWatchlist: DEFAULT_WATCHLIST,
   trail: [
     {
       id: "init-today",
       stage: "today",
-      subject: "NIFTY 50",
-      label: "Market Today",
+      subject: "IDX:NIFTY50",
+      label: "Today",
       lens: "Price",
       timestamp: new Date().toISOString(),
     },
@@ -81,7 +113,7 @@ export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
     set((s) => {
       const nextSubj = subject || s.subjects[0] || DEFAULT_ISIN;
       const nextSubjects = s.compareMode ? [nextSubj, ...s.subjects.slice(1, 3)] : [nextSubj];
-      const nextLabel = label || (stage === "today" ? "Market Today" : nextSubj);
+      const nextLabel = label || stage;
       const step: TrailStep = {
         id: `${stage}-${nextSubj}-${Date.now()}`,
         stage,
@@ -95,18 +127,40 @@ export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
         prevTop && prevTop.stage === step.stage && prevTop.subject === step.subject
           ? s.trail
           : [step, ...s.trail].slice(0, 8);
-      return {
-        stage,
-        subjects: nextSubjects,
-        trail: deduped,
-      };
+      return { stage, subjects: nextSubjects, trail: deduped };
     }),
 
   setLens: (lens) => set({ lens }),
   setDepth: (depth) => set({ depth }),
   setPublicMode: (publicMode) => set({ publicMode }),
   setCommandOpen: (commandOpen) => set({ commandOpen }),
-  setEvidenceOpen: (evidenceOpen) => set({ evidenceOpen }),
+  setRightPanelOpen: (rightPanelOpen) => set({ rightPanelOpen }),
+  setLeftPanelOpen: (leftPanelOpen) => set({ leftPanelOpen }),
+  setBottomDockOpen: (bottomDockOpen) => set({ bottomDockOpen }),
+  setBottomDockTab: (bottomDockTab) => set({ bottomDockTab }),
+
+  setLayoutSizes: (sizes) =>
+    set((s) => {
+      const next = {
+        leftPanelWidth: sizes.leftPanelWidth ?? s.leftPanelWidth,
+        rightPanelWidth: sizes.rightPanelWidth ?? s.rightPanelWidth,
+        bottomDockHeight: sizes.bottomDockHeight ?? s.bottomDockHeight,
+      };
+      try {
+        localStorage.setItem("atlas_layout_v2", JSON.stringify(next));
+      } catch {}
+      return next;
+    }),
+
+  togglePinWatchlist: (isin) =>
+    set((s) => {
+      const exists = s.pinnedWatchlist.includes(isin);
+      const next = exists ? s.pinnedWatchlist.filter((x) => x !== isin) : [isin, ...s.pinnedWatchlist];
+      try {
+        localStorage.setItem("atlas_watchlist_v2", JSON.stringify(next));
+      } catch {}
+      return { pinnedWatchlist: next };
+    }),
 
   setCompareSubject: (index, subject) =>
     set((s) => {
@@ -130,5 +184,15 @@ export const useAtlasStore = create<AtlasWorkspaceState>((set) => ({
       lens: step.lens,
     })),
 
-  hydrateTrail: (steps) => set({ trail: steps.slice(0, 8) }),
+  hydrateFromStorage: () => {
+    try {
+      const lay = localStorage.getItem("atlas_layout_v2");
+      const wl = localStorage.getItem("atlas_watchlist_v2");
+      set((s) => ({
+        ...(lay ? JSON.parse(lay) : {}),
+        ...(wl ? { pinnedWatchlist: JSON.parse(wl) } : {}),
+        leftPanelWidth: s.leftPanelWidth,
+      }));
+    } catch {}
+  },
 }));

@@ -95,14 +95,30 @@ export interface SectorMetric {
   timestamp: string;
 }
 
+export interface MoverRow {
+  isin: string;
+  symbol: string;
+  name: string;
+  close: number;
+  changePercent: number;
+  volume: number;
+  turnoverCr: number;
+  relativeVolume: number;
+}
+
 export interface MarketIntelligenceSnapshot {
   asOfUtc: string;
   asOfIst: string;
+  istClock?: string;
+  sessionStatus?: string;
   source: string;
   dataType: DataType;
   freshness: Freshness;
   indices: MarketDataPoint<QuotePayload>[];
   sectors: SectorMetric[];
+  topGainers?: MoverRow[];
+  topLosers?: MoverRow[];
+  volumeSurges?: MoverRow[];
   breadth: {
     advances: number;
     declines: number;
@@ -243,6 +259,7 @@ export interface AIQueryResponse {
   language: "en" | "hi" | "gu" | "hinglish";
   domain: string;
   modelMode?: string;
+  costEstimate?: { usd: number; inr: number; inputTokens?: number; outputTokens?: number } | null;
   unmatchedNumbersCheck?: {
     passed: boolean;
     unmatched: string[];

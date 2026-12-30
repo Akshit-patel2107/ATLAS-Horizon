@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = ""
 
-    rate_limit_requests: int = 360
+    rate_limit_requests: int = 2400
     rate_limit_window_seconds: int = 60
 
 

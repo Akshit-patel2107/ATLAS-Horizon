@@ -403,4 +403,143 @@ export const atlasApi = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     }),
+
+  // Standout, Forecasting, ATLAS Read & Legal Privacy endpoints
+  atlasRead: (id: string) =>
+    request<{
+      instrumentId: string;
+      symbol: string;
+      asOfDate: string;
+      barsCount: number;
+      ready: boolean;
+      dataType?: string;
+      source?: string;
+      trend?: string;
+      rsi14?: number;
+      avgRange14Pct?: number;
+      volumeVs20dAvg?: number | null;
+      high20d?: number;
+      low20d?: number;
+      message?: string;
+      insufficientSimilarReason?: string | null;
+      whatFollowedSimilarDays?: {
+        similarDaysFound: number;
+        higher5DaysLaterPct: number;
+        allDaysHigherPct: number;
+        medianOutcomePct: number;
+        p10OutcomePct: number;
+        p90OutcomePct: number;
+        caveat: string;
+      } | null;
+    }>(`/api/v1/atlas-read/${encodeURIComponent(id)}`),
+
+  theses: (token?: string | null) =>
+    request<{
+      id: string;
+      instrumentId: string;
+      title: string;
+      rationale: string;
+      conditions: Record<string, unknown>[];
+      status: "HOLDING" | "WEAKENING" | "BROKEN";
+      evidence: { label: string; field: string; state: string; observed: number | null; threshold: number; source: string }[];
+      publicMode: boolean;
+      createdAt: string;
+    }[]>("/api/v1/theses", { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+
+  createThesis: (
+    body: { instrumentId: string; title: string; rationale: string; conditions: Record<string, unknown>[]; latestMetrics?: Record<string, number> },
+    token?: string | null
+  ) =>
+    request<{ id: string; status: string }>("/api/v1/theses", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify(body),
+    }),
+
+  deleteThesis: (id: string, token?: string | null) =>
+    request(`/api/v1/theses/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }),
+
+  diffFilings: (body: { previousText: string; currentText: string; previousLabel?: string; currentLabel?: string }) =>
+    request<{
+      previousLabel: string;
+      currentLabel: string;
+      summary: { addedCount: number; removedCount: number; changedCount: number };
+      added: { metric: string; value: string; ref: string }[];
+      removed: { metric: string; previousValue: string; ref: string }[];
+      changed: { metric: string; previous: string; current: string; delta: number | null; pctChange: number | null; prevRef: string; currRef: string }[];
+      methodology: string;
+    }>("/api/v1/filings/diff", { method: "POST", body: JSON.stringify(body) }),
+
+  journalTrades: (token?: string | null) =>
+    request<{
+      trades: {
+        id: string;
+        instrumentId: string;
+        side: string;
+        entryDate: string;
+        exitDate: string;
+        entryPrice: number;
+        exitPrice: number;
+        quantity: number;
+        pnlInr: number;
+        holdingDays: number;
+        weekday: string;
+        setupTag: string;
+        mistakeTags: string[];
+        screenshotDataUrl: string;
+        notes: string;
+        outcome: string;
+      }[];
+      mirrorSummary: {
+        totalTrades: number;
+        closedTrades: number;
+        winRatePct: number | null;
+        totalRealisedPnlInr: number;
+        bySetup: { setup: string; trades: number; wins: number; pnl: number }[];
+        byWeekday: { weekday: string; trades: number; wins: number; pnl: number }[];
+        byHoldingPeriod: { bucket: string; trades: number; wins: number; pnl: number }[];
+        repeatedMistakes: { mistake: string; count: number; pnl: number }[];
+      };
+    }>("/api/v1/journal/trades", { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+
+  addJournalTrade: (body: Record<string, unknown>, token?: string | null) =>
+    request("/api/v1/journal/trades", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify(body),
+    }),
+
+  deleteJournalTrade: (id: string, token?: string | null) =>
+    request(`/api/v1/journal/trades/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }),
+
+  riskBeforeEntry: (body: { capitalInr: number; riskPct: number; entryPrice: number; stopLossPrice: number; targetPrice?: number | null; segment?: string }) =>
+    request<{
+      recommendedQuantity: number;
+      grossPositionInr: number;
+      concentrationPct: number;
+      rupeesAtRiskInr: number;
+      estimatedStatutoryCostsInr: number;
+      riskPerShareInr: number;
+      rewardToRiskRatio: number | null;
+      concentrationWarning: string | null;
+    }>("/api/v1/risk/before-entry", { method: "POST", body: JSON.stringify(body) }),
+
+  runForecast: (instrumentId: string, horizonDays: 1 | 5 | 20 = 5) =>
+    request<Record<string, unknown>>("/api/v1/forecast/run", {
+      method: "POST",
+      body: JSON.stringify({ instrumentId, horizonDays }),
+    }),
+
+  forecastHistory: () => request<Record<string, unknown>[]>("/api/v1/forecast/history"),
+  growwHealth: () => request<Record<string, unknown>>("/api/v1/broker/groww/health"),
+  aiStatus: () => request<Record<string, unknown>>("/api/v1/ai/status"),
+  privacyExport: (token: string) => request<Record<string, unknown>>("/api/v1/privacy/export", { headers: { Authorization: `Bearer ${token}` } }),
+  privacyDeleteAccount: (token: string) =>
+    request<{ deleted: boolean }>("/api/v1/privacy/delete-account", { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }),
 };

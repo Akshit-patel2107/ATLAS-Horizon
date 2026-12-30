@@ -58,15 +58,20 @@ async def fetch_amfi_navs(query: str = "", limit: int = 50) -> dict:
             if line.strip() and not line.startswith("Open Ended") and not line.startswith("Close Ended"):
                 amc = line.strip()
             continue
-        parts = line.split(";")
-        if len(parts) < 6 or parts[0].strip() == "Scheme Code":
+        parts = [p.strip() for p in line.split(";")]
+        if len(parts) < 6 or parts[0] == "Scheme Code":
             continue
-        code = parts[0].strip()
-        isin_growth = parts[1].strip()
-        isin_reinv = parts[2].strip()
-        name = parts[3].strip()
-        nav_str = parts[4].strip()
-        date_str = parts[5].strip()
+        code = parts[0]
+        isin_growth = "" if parts[1] in ("-", "") else parts[1]
+        isin_reinv = "" if parts[2] in ("-", "") else parts[2]
+        if len(parts) >= 8:
+            name = " · ".join(p for p in (parts[3], parts[4], parts[5]) if p)
+            nav_str = parts[6]
+            date_str = parts[7]
+        else:
+            name = parts[3]
+            nav_str = parts[4]
+            date_str = parts[5]
         try:
             nav = float(nav_str)
         except ValueError:

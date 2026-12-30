@@ -13,7 +13,7 @@ export interface EvidenceDrawerProps {
 }
 
 export function EvidenceDrawer({ activeReport, loading, onSubmitQuery }: EvidenceDrawerProps) {
-  const { evidenceOpen, setEvidenceOpen, subjects, depth } = useAtlasStore();
+  const { rightPanelOpen: evidenceOpen, setRightPanelOpen: setEvidenceOpen, subjects, depth } = useAtlasStore();
   const [prompt, setPrompt] = useState("");
   const [lang, setLang] = useState<"en" | "hi" | "gu" | "hinglish">("en");
 
