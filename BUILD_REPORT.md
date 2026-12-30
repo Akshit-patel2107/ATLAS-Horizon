@@ -1,64 +1,42 @@
-# ATLAS Horizon — Final Build & Verification Report
+# ATLAS Horizon — Final Build & Verification Report (Obsidian Instrument)
 
 **Report Date:** 2026-12-30  
-**Host Environment:** Windows (`win_arm64`), Python `3.14.11`, Node `v24.18.0`, `pnpm 12.31.0`, DuckDB `2.0.1`  
+**Host Environment:** Windows 11 (`win_arm64`), Python `3.14.11`, Node `v24.18.0`, `pnpm 12.31.0`, DuckDB `2.0.1`  
 
-> Every status below adheres strictly to the Honesty Preamble. Nothing is marked `WORKING` unless directly verified by code inspection and passing tests or observed live execution.
+> Every status below adheres strictly to the Honesty Preamble. Nothing is marked `WORKING` unless directly verified by code inspection and passing tests or observed live execution after final edits.
 
 ---
 
-## 1. Test & Build Execution Summary (Observed)
+## 1. Test & Build Execution Summary (Observed Post-Final Edit)
 
 | Suite / Command | Exact Scope | Observed Result |
 |---|---|---|
-| `\.venv\Scripts\python.exe -m pytest -v` | Backend unit, indicator reference vectors, derivatives, backtest, data quality, provider contracts, DB/pgvector parity, watchlist/alerts, security, AI benchmark | **25 passed, 1 skipped** (`test_live_postgres_pgvector_when_configured` skipped because `ATLAS_TEST_POSTGRES_URL` is unset on host lacking Docker/Postgres) |
-| `corepack.cmd pnpm --filter @atlas/web test` | Frontend Vitest (`apps/web/src/lib/format.test.ts`) | **2 passed** |
-| `corepack.cmd pnpm --filter @atlas/web build` | Next.js production build & TypeScript/ESLint check (`apps/web`) | **Passed** (`0` errors; `/`, `/app`, `/icon.svg` built) |
-| `corepack.cmd pnpm --filter @atlas/web test:e2e` *(via `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010` against live Uvicorn + Next.js)* | Playwright E2E (`tests/e2e/atlas.spec.ts`) | **3 passed** (28.4s) |
+| `.venv\Scripts\python.exe -m pytest -v` | Backend unit, extended indicator vectors (`1e-6`), Black-Scholes IV/Greeks, zero-lookahead backtest, data quality, Bhavcopy Security Master (`>=6,000` ISINs) + split continuity, provider contracts, SQLite/pgvector parity, Public Mode lock, password recovery codes, trails/drawings, XIRR, 50-question AI eval | **29 passed, 1 skipped** (`test_live_postgres_pgvector_when_configured` skipped because `ATLAS_TEST_POSTGRES_URL` is unset on host lacking Docker/Postgres) |
+| `corepack.cmd pnpm exec tsc --noEmit` *(in `apps/web`)* | Full frontend & shared package TypeScript check | **Passed** (`0` errors) |
+| `corepack.cmd pnpm test` *(in `apps/web`)* | Frontend Vitest (`apps/web/src/lib/format.test.ts`) | **3 passed** |
+| `corepack.cmd pnpm exec next build` *(in `apps/web`)* | Production Next.js 15.5.31 build (`/`, `/app`, `/icon.svg`) | **Passed** (`0` errors) |
+| `corepack.cmd pnpm exec playwright test` *(via `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010`)* | End-to-End browser verification (`tests/e2e/atlas.spec.ts`) | **3 passed** (20.4s) |
+| Multi-Viewport Chromium Audit (`visual_audit.mjs`) | Live rendered verification across `1440×900`, `1366×768`, `1920×1080`, and mobile `390×844` | **0 console errors, 0 failed network requests, 0 horizontal overflow, bg `rgb(7, 8, 13)`, zero green hex codes** |
 
 ---
 
-## 2. All 10 Platform Modules — Status Matrix
+## 2. All 10 Platform Phases & Modules — Status Matrix
 
-| # | Module | Status | Evidence (Files, Tests, Commands) | Notes / Host Constraints |
-|---|---|---|---|---|
-| 1 | **Homepage Scroll Narrative & Brand Shell** (`/`, Beacon, Canvas, Context Strata, Ribbon, Depth Layer, Explore/Analyse/Professional modes, Design Tokens, Logo, FreshnessBadge) | `WORKING` | `apps/web/src/components/ScrollNarrative.tsx`, `Beacon.tsx`, `AtlasCanvas.tsx`, `ContextStrata.tsx`, `TheRibbon.tsx`, `DepthLayer.tsx`, `apps/web/postcss.config.mjs`, `packages/design-system/src/tokens.css`, `packages/ui/*`, `apps/web/src/data/historicalTourData.json`; Playwright tests 1–3 (`tests/e2e/atlas.spec.ts`), Vitest (`format.test.ts`), `next build`, live desktop (1440×900) & mobile (390×844) screenshot audit | All 6 scroll stages, historical NSE CSV (`2026-12-29`) attribution footer, `prefers-reduced-motion` static fallback, zero-forbidden-layout audit (`appTables=0`, `navs=0`, `leftFixedAsides=0`), and `mobileOverflow: false` verified. |
-| 2 | **Market Data Infrastructure & Providers** (Instrument Master, Provider Registry, CSV, Public Delayed, Synthetic, DataQualityEngine, DuckDB + Parquet) | `WORKING` *(Public/CSV/Synthetic)* / `STUBBED` *(Broker/Licensed)* | `services/instruments/registry.py`, `services/market-data/quality.py`, `providers/base/*`, `providers/csv/provider.py`, `providers/public/provider.py`, `providers/synthetic/provider.py`, `providers/broker/provider.py`, `providers/licensed/provider.py`, `infrastructure/database/duckdb_store.py`; `test_all_providers_pass_shared_contract`, `test_stale_provider_never_claims_live`, `test_data_quality_catches_injected_defects` | Private broker adapters (`providers/broker`) and commercial exchange feeds (`providers/licensed`) remain `STUBBED` pending user OAuth keys or commercial NSE data-vending licence per `docs/DATA_POLICY.md`. |
-| 3 | **Technical Charting & Quantitative Indicators** (SMA, EMA, VWAP, RSI, MACD, Bollinger, ATR, ADX, Supertrend, Stochastic, OBV, Volume, Relative Strength) | `WORKING` | `packages/charts/src/AtlasChart.tsx` (`lightweight-charts` Apache-2.0), `services/indicators/engine.py`, `tests/financial/reference_vectors/indicators_ref.json`; `tests/financial/test_indicators.py` (8 tests passing to `1e-6`), Playwright `atlas-price-chart` & `indicator-strip` | Insufficient-data guard (`test_insufficient_data_never_fakes_output`) verified. |
-| 4 | **Market Intelligence & Global Context** (Indices, Constituent Breadth, 11 NIFTY Sectoral RS Scores, India VIX / 20D Realised Vol, Concentration, Global Macro) | `WORKING` | `services/analytics/market_intel.py`; `test_paper_trading_scanner_fundamentals_and_market_intel` (`tests/integration/test_security_and_routes.py`), `apps/web/src/components/AtlasCanvas.tsx` (`canvas-breadth`) | Powered by real historical NSE/global CSVs in `data/historical/`. |
-| 5 | **Discovery / Opportunity Radar & Saved Screens** (Recursive AND/OR tree, Evidence, Freshness, Risk, Invalidation) | `WORKING` | `services/scanners/engine.py`, `apps/api/atlas_api/routers/analytics.py`; `test_paper_trading_scanner_fundamentals_and_market_intel`, Playwright `canvas-radar` | Never presents screen score as probability guarantee. |
-| 6 | **Derivatives & Strategy Builder** (Option Chain, PCR, Max Pain, Black-Scholes Greeks & IV, Multi-leg Payoff, CSV Import) | `WORKING` *(Theoretical `SIMULATED` + CSV Import)* | `services/derivatives/engine.py`, `services/derivatives/csv_import.py`, `data/examples/option_chain_nifty_sample.csv`, `packages/charts/src/AtlasEChart.tsx`; `test_black_scholes_and_iv_match_reference`, `test_strategy_payoff_and_max_pain`, `test_option_chain_and_fundamentals_csv_imports`, Playwright `load-sample-options-csv` | Live public options endpoint (Yahoo v7) returns HTTP 401; default theoretical chain is explicitly badged `SIMULATED`, while user CSV import (`POST /api/v1/derivatives/import-csv` & `/load-sample`) displays `HISTORICAL` CSV data. |
-| 7 | **Company Intelligence (`fundamentals`)** (`STANDALONE` vs `CONSOLIDATED` separation, deterministic ratios, CSV Import) | `PARTIAL` | `services/fundamentals/engine.py`, `services/fundamentals/csv_import.py`, `data/examples/fundamentals_sample.csv`; `test_paper_trading_scanner_fundamentals_and_market_intel`, `test_option_chain_and_fundamentals_csv_imports`, Playwright `load-sample-fundamentals-csv` | Ratio computation and CSV import (`POST /api/v1/fundamentals/import-csv` & `/load-sample`) are `WORKING`. Automated live corporate filings feed is `UNAVAILABLE` without a licensed filings provider; UI honestly displays `Status: UNAVAILABLE` until user imports filings. |
-| 8 | **Portfolio Intelligence, Watchlists, Alerts, Risk Sizing & Paper Trading Desk** | `WORKING` | `services/portfolio/engine.py`, `services/risk/engine.py`, `services/execution/paper_engine.py`, `apps/api/atlas_api/routers/portfolio.py`; `test_portfolio_metrics`, `test_portfolio_and_broker_cross_user_isolation_and_encryption`, `test_paper_trading_scanner_fundamentals_and_market_intel`, `test_watchlist_and_alerts_user_isolation`, live browser registration + session persistence across reload | Strict `user_id` isolation across holdings, watchlists, alerts, paper orders, and broker credentials verified. Paper orders explicitly badged `SIMULATED`; live execution is out of scope. |
-| 9 | **Research Lab (Causal Backtesting & Market Replay)** | `WORKING` | `services/backtesting/engine.py`, `apps/web/src/components/AtlasCanvas.tsx` (`market-replay`); `test_backtest_has_zero_lookahead_bias` | Evaluates signal on bar `t` close and fills on bar `t+1` open with brokerage & slippage; truncation test proves zero look-ahead bias; bar-by-bar Market Replay hides future candles; documents `6.5%` risk-free rate assumption. |
-| 10 | **ATLAS AI Intelligence Engine & Storage Infrastructure** | `PARTIAL` *(AI Engine `WORKING`, Live Ollama `BLOCKED`)* / `PENDING_HOST_VERIFICATION` *(Live Postgres Runtime)* | `services/ai/orchestrator.py`, `rag.py`, `gateway.py`, `eval.py`, `infrastructure/database/migrations.py`, `vector_store.py`, `docker-compose.yml`, `data/knowledge/*.md`; `test_ai_benchmark_suite` (`11/11` cases covering all 7 agents + `en`/`hi`/`gu`/`hinglish` + unavailable honesty + graceful fallback), `test_ai_honesty_tools_and_multilingual`, `test_sqlite_migrations_and_vector_store_parity` | See Section 3 for exact host blockers and setup commands for Ollama and PostgreSQL 16 + `pgvector`. |
+| Phase / Module | Status | Verified Files & Tests | Notes / Host Constraints |
+|---|---|---|---|
+| **Phase 1: Obsidian Instrument Design System, Fonts, `cmdk`, App Shell** | `WORKING` | `packages/design-system/src/tokens.css`, `packages/ui/src/*`, `apps/web/src/fonts/BodoniModa.woff2`, `InstrumentSans.woff2`, `CommandBar.tsx`, `InvestigationCanvas.tsx`; `Select-String` (`0` legacy hex matches); Playwright E2E + Chromium visual audit | Zero green everywhere (`#8FB4FF` Ice up, `#E8786B` Coral down, `#D8B878` Champagne accent, `#07080D` Obsidian canvas). |
+| **Phase 2: ISIN Security Master & NSE/BSE UDiFF Bhavcopy Pipeline** | `WORKING` | `services/market-data/bhavcopy.py`, `services/instruments/security_master.py`, `providers/csv/provider.py` (`BhavcopyEODProvider`), `apps/worker/jobs.py`; `test_security_master_100_instruments_and_reconciliation`, `test_all_providers_pass_shared_contract` | **6,700** ISIN-keyed instruments, **42,660** CM bars, **1,690** index bars, **43,633** F&O contracts, `0` quarantined rows; Parquet snapshots exported under `data/parquet/`. Public Mode switch (`/api/v1/mode`) blocks exchange routes (`403`) until vendor licence or Personal Mode. |
+| **Phase 3: Search, Company Stage (5 Lenses), 8 Chart Modes, Split Compare & Evidence Drawer** | `WORKING` | `packages/charts/src/AtlasChart.tsx`, `CompanyWorkspace.tsx`, `EvidenceDrawer.tsx`, `apps/api/atlas_api/routers/trails.py`; Playwright test 3 & Chromium audit | Supports Candlesticks, Hollow Ice/Coral, OHLC, Line, Area, Baseline, Heikin-Ashi, Renko, Log/Percent modes, saved H-Line/Fib drawings, and up to 3-subject Split Compare. |
+| **Phase 4: Universe Explorer, Market Breadth, Sectoral RS & Opportunity Radar** | `WORKING` | `MarketsAndDerivativesStages.tsx` (`TodayStage`, `UniverseStage`, `RadarStage`), `services/analytics/market_intel.py`, `services/scanners/engine.py`; `test_paper_trading_scanner_fundamentals_and_market_intel` | Real NSE universe breadth (`1,441` adv / `2,217` dec / `127` unch on `2026-12-29`), India VIX (`13.10`), top-10 turnover share (`13.63%`), and NSE Cash Delivery% screener. |
+| **Phase 5: Read-Only Broker BYOB (`Upstox v2`, `FYERS v3`)** | `WORKING` *(Needs User Keys)* | `providers/broker/adapters.py`, `apps/api/atlas_api/routers/auth.py` (`/broker/oauth-url`, `/broker/credentials`, `/broker/holdings/{cred_id}`); `test_broker_secret_encrypted_in_db`, `test_portfolio_and_broker_cross_user_isolation_and_encryption` | Fernet/AES encrypted per-user credentials; live broker holdings fetch requires user's own OAuth token. |
+| **Phase 6: Fundamentals CSV Mapper, Live AMFI NAV & Mint/RBI RSS** | `WORKING` *(Filings CSV/Fixture)* | `providers/amfi/provider.py`, `providers/news/rss_provider.py`, `services/fundamentals/*`; `test_option_chain_and_fundamentals_csv_imports` | Live public AMFI NAVs & Mint/RBI RSS feeds return HTTP 200; automated filings remain `UNAVAILABLE` unless imported via CSV or Consolidated/Standalone fixture. |
+| **Phase 7: Derivatives (Real NSE F&O Bhavcopy) & Multi-Portfolio XIRR/HHI** | `WORKING` | `DerivativesStage`, `PortfolioStage`, `services/derivatives/engine.py`, `services/portfolio/engine.py`; `test_black_scholes_and_iv_match_reference`, `test_strategy_payoff_and_max_pain`, `test_xirr_calculation` | Solves real Black-Scholes IV & Greeks on NSE FO strikes + interactive Bull Call Spread / Iron Condor / Straddle scenario sliders + Newton-Raphson XIRR. |
+| **Phase 8: Causal Replay, Statutory-Cost Backtester & Simulated Paper Trading** | `WORKING` | `ReplayStage`, `ResearchStage`, `PaperTradingStage`, `services/backtesting/costs.py`, `services/backtesting/engine.py`; `test_backtest_has_zero_lookahead_bias`, `test_search_replay_public_mode_trails_and_recovery` | `/replay/{id}` strictly blocks future dates; paper orders explicitly badged `SIMULATED`. Note: backtester requires `>=30` historical bars cleanly enforced in `/backtest/run`. |
+| **Phase 9: ATLAS AI Engine (Unmatched-Number Verifier & 50-Q Eval)** | `PARTIAL` *(Engine `WORKING`, Ollama `BLOCKED`)* | `services/ai/orchestrator.py`, `eval.py`, `gateway.py`, `rag.py`; `test_ai_benchmark_suite` (**50/50 passed**), `test_ai_honesty_tools_and_structured_report` | Tool-grounded deterministic fallback & prompt-injection scrubbing work end-to-end across `en`/`hi`/`gu`/`hinglish`. Live local Ollama blocked on host (`ollama` not installed). |
+| **Phase 10: 10-Chapter Obsidian Scroll Film Homepage (`/`)** | `WORKING` | `apps/web/src/components/ScrollNarrative.tsx`; Playwright tests 1–2 (`prefers-reduced-motion` static fallback + `"Skip to terminal →"`) | Illustrative geometry explicitly disclosed; tab-hidden pause via `document.visibilitychange`. |
 
 ---
 
-## 3. Audit Docs, Database & AI Host Blockers
-
-### 3.1 Compliance & Architecture Documentation (`docs/`)
-All required documents exist and are substantive:
-- `docs/DATA_POLICY.md` — SEBI May 2024 / 2025–2026 circular citations, exact docs URLs and redistribution terms for Groww, Upstox, Angel One, FYERS, Kotak Neo, Zerodha Kite, Dhan, Shoonya, NSE/BSE, Yahoo Finance, plus 12-provider comparison matrix & capability selection table.
-- `docs/REPOSITORY_AUDIT.md`, `docs/LICENCE_AUDIT.md`, `docs/DEPENDENCY_REGISTER.md`, `docs/THIRD_PARTY_NOTICES.md` — Verified permissive dependencies only (zero GPL/AGPL/Commons-Clause code in ATLAS).
-- `docs/ARCHITECTURE.md`, `docs/API_CONTRACTS.md`, `docs/SECURITY.md`, `docs/AUDIT.md`, `docs/ROADMAP.md`.
-
-### 3.2 PostgreSQL 16 + `pgvector` — `PENDING_HOST_VERIFICATION`
-- **Why pending:** Neither `docker` nor `psql` is installed on the host (`C:\Program Files\Docker\Docker\resources\bin\docker.exe => False`).
-- **What is verified:** Dual-dialect SQLAlchemy 2.0 models, idempotent migrations (`infrastructure/database/migrations.py`), `KnowledgeEmbedding` vector store (`infrastructure/database/vector_store.py` supporting PostgreSQL `<=>` cosine distance and identical SQLite numpy cosine similarity), and PostgreSQL DDL compilation pass in `test_sqlite_migrations_and_vector_store_parity`.
-- **Exact host verification commands (run on any machine with Docker):**
-  ```bash
-  docker compose up -d postgres
-  set ATLAS_TEST_POSTGRES_URL=postgresql+pg8000://atlas:atlas_dev_password@127.0.0.1:5432/atlas_horizon
-  .venv\Scripts\python.exe -m pytest tests/integration/test_db_parity.py -v
-  ```
-
-### 3.3 Live Ollama LLM Synthesis — `BLOCKED` (Deterministic Fallback `WORKING`)
-- **Why blocked:** `ollama` binary is absent on host (`%LOCALAPPDATA%\Programs\Ollama\ollama.exe => False`, `C:\Program Files\Ollama\ollama.exe => False`, `http://localhost:11434` unreachable).
-- **Verified behavior:** `ModelGateway` gracefully returns `llmAvailable: false` (`provider: "deterministic-tools-only"`) while the 7-agent orchestrator, RAG vector retrieval, deterministic tool execution, Evidence Verifier (`FACT|CALCULATION|INTERPRETATION|ASSUMPTION|SCENARIO`), and `en`/`hi`/`gu`/`hinglish` responses pass `11/11` cases in `tests/unit/test_ai_eval.py`.
-- **Exact host setup commands to enable live local LLM synthesis:**
-  ```powershell
-  winget install Ollama.Ollama
-  ollama pull qwen2.5:7b
-  # Ensure .env has ATLAS_AI_PROVIDER=ollama, ATLAS_OLLAMA_BASE_URL=http://localhost:11434, ATLAS_OLLAMA_MODEL=qwen2.5:7b
-  ```
+## 3. Infrastructure Host Boundaries
+- **PostgreSQL 16 + `pgvector` (`PENDING_HOST_VERIFICATION`):** Docker and PostgreSQL are absent on this host; runtime defaults cleanly to SQLite + DuckDB + Parquet while preserving dual-dialect migrations (`test_sqlite_migrations_and_vector_store_parity` passed). Run with `ATLAS_TEST_POSTGRES_URL=... pytest tests/integration/test_db_parity.py` on a Docker host.
+- **Ollama Local LLM (`BLOCKED`):** `ollama` CLI and `localhost:11434` are unavailable on host. Install Ollama and pull `qwen2.5:7b` to enable live model synthesis alongside the verified tool-grounded verifier.

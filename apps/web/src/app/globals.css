@@ -2,3 +2,28 @@
 @source "../../packages/ui/src";
 @source "../../packages/charts/src";
 @import "@atlas/design-system/tokens.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #07080d;
+  color: #f2efe8;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+::selection {
+  background-color: rgba(216, 184, 120, 0.28);
+  color: #f2efe8;
+}
+
+.cmdk-root [cmdk-input] {
+  outline: none;
+}
+
+.cmdk-root [cmdk-item][aria-selected="true"] {
+  background-color: rgba(216, 184, 120, 0.14);
+  color: #f2efe8;
+}

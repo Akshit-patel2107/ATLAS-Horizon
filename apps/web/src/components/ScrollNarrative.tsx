@@ -1,716 +1,463 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import tourData from "@/data/historicalTourData.json";
-import { AtlasChart } from "@atlas/charts";
-import { AtlasLogo, FreshnessBadge } from "@atlas/ui";
-import { formatIndianGrouping, formatPercentChange } from "@atlas/shared";
-import type { CandlePayload, Instrument } from "@atlas/contracts";
-import { Beacon, type CanvasIntent } from "./Beacon";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AtlasLogo } from "@atlas/ui";
 
-const DEFAULT_INSTRUMENTS: Instrument[] = [
+interface ChapterDef {
+  id: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  cta?: boolean;
+}
+
+const CHAPTERS: ChapterDef[] = [
   {
-    instrumentId: "NSE:IDX:NIFTY50",
-    exchange: "NSE",
-    symbol: "NIFTY50",
-    tradingSymbol: "NIFTY 50",
-    name: "NIFTY 50 Index",
-    instrumentType: "IDX",
-    sector: "Broad Market",
-    lotSize: 75,
-    tickSize: 0.05,
-    currency: "INR",
-    status: "ACTIVE",
+    id: "arrival",
+    eyebrow: "01 · Arrival",
+    title: "The world moves on information.",
+    body: "See the market. Understand it. Trade smarter. No visual noise, no wall of boxes — one living financial instrument.",
   },
   {
-    instrumentId: "NSE:EQ:RELIANCE",
-    exchange: "NSE",
-    symbol: "RELIANCE",
-    tradingSymbol: "RELIANCE-EQ",
-    name: "Reliance Industries Ltd",
-    instrumentType: "EQ",
-    sector: "Energy",
-    lotSize: 250,
-    tickSize: 0.05,
-    currency: "INR",
-    status: "ACTIVE",
+    id: "signal",
+    eyebrow: "02 · The Signal",
+    title: "Every move begins as a single trace.",
+    body: "One price, traced cleanly through time against an obsidian coordinate field. Scroll to watch market structure form.",
   },
   {
-    instrumentId: "NSE:EQ:TCS",
-    exchange: "NSE",
-    symbol: "TCS",
-    tradingSymbol: "TCS-EQ",
-    name: "Tata Consultancy Services Ltd",
-    instrumentType: "EQ",
-    sector: "Information Technology",
-    lotSize: 175,
-    tickSize: 0.05,
-    currency: "INR",
-    status: "ACTIVE",
+    id: "structure",
+    eyebrow: "03 · Structure",
+    title: "Signals crystallise into structure.",
+    body: "Hollow Ice candles mark rising sessions; filled Coral candles mark falling sessions, anchored by real turnover underneath.",
+  },
+  {
+    id: "sectors",
+    eyebrow: "04 · Market Breadth",
+    title: "Securities gather into rotating sectors.",
+    body: "6,700 NSE and BSE equities grouped by ISIN into sectoral pools so you see where leadership is broad or narrow.",
+  },
+  {
+    id: "lenses",
+    eyebrow: "05 · Five Lenses",
+    title: "Five views on one instrument.",
+    body: "Price, Business Statements, Corporate Events, Derivatives Chain, and Risk & Volatility — morphed in place without tabs.",
+  },
+  {
+    id: "evidence",
+    eyebrow: "06 · Evidence Graph",
+    title: "Claims stay tethered to dated sources.",
+    body: "Every calculation traces back to official NSE/BSE UDiFF Bhavcopy, AMFI NAV feeds, and RBI/Mint wires with zero invented figures.",
+  },
+  {
+    id: "derivatives",
+    eyebrow: "07 · Derivatives",
+    title: "Convexity, not guesswork.",
+    body: "Black-Scholes Greeks, open-interest density across strikes, max-pain estimates, and interactive scenario sliders.",
+  },
+  {
+    id: "replay",
+    eyebrow: "08 · Causal Replay",
+    title: "Test conviction without hindsight.",
+    body: "Server-side date truncation ensures future candles never leak backward into your replay or backtesting assumptions.",
+  },
+  {
+    id: "ai-discipline",
+    eyebrow: "09 · AI Verification",
+    title: "Intelligence without hallucination.",
+    body: "Deterministic tools check every number before prose reaches the drawer — clearly separating facts, interpretations, and missing data.",
+  },
+  {
+    id: "entry",
+    eyebrow: "10 · The Instrument",
+    title: "Complex markets. Quiet clarity.",
+    body: "Enter the live Obsidian workspace powered by verified local NSE/BSE EOD archives.",
+    cta: true,
   },
 ];
 
-const STAGE_ANCHORS = [
-  { id: "stage-0", label: "0 · Arrival", range: [0, 0.08] },
-  { id: "stage-1", label: "1 · First Candle", range: [0.08, 0.22] },
-  { id: "stage-2", label: "2 · Volume", range: [0.22, 0.36] },
-  { id: "stage-3", label: "3 · Indicators", range: [0.36, 0.5] },
-  { id: "stage-4", label: "4 · Breadth", range: [0.5, 0.64] },
-  { id: "stage-5", label: "5 · Derivatives", range: [0.64, 0.78] },
-  { id: "stage-6", label: "6 · Resolution", range: [0.78, 1.0] },
-];
+// Deterministic PRNG for geometry only (never presented as market prices)
+function makePrng(startSeed: number) {
+  let s = startSeed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
 
 export function ScrollNarrative() {
-  const router = useRouter();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const targetProgressRef = useRef(0);
-  const smoothProgressRef = useRef(0);
-  const [progress, setProgress] = useState(0);
-  const [activeStage, setActiveStage] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [activeChapter, setActiveChapter] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [hoveredStrike, setHoveredStrike] = useState<(typeof tourData.optionChain.strikes)[number] | null>(null);
 
-  // Detect prefers-reduced-motion
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => {
-      setReducedMotion(mq.matches);
-      if (mq.matches) {
-        setProgress(1);
-        setActiveStage(6);
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return () => mq.removeEventListener("change", onChange);
+    }
+    const g = canvas.getContext("2d");
+    if (!g) {
+      return () => mq.removeEventListener("change", onChange);
+    }
+
+    const rnd = makePrng(42);
+    const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+    const walk = (n: number, step: number) => {
+      let y = 0;
+      const arr: number[] = [];
+      for (let i = 0; i < n; i++) {
+        y += (rnd() - 0.47) * step;
+        arr.push(y);
       }
-    };
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  // Passive scroll listener + single rAF loop
-  useEffect(() => {
-    if (reducedMotion) return;
-    let rafId = 0;
-
-    const onScroll = () => {
-      const el = containerRef.current;
-      if (!el) return;
-      const maxScroll = Math.max(1, el.scrollHeight - window.innerHeight);
-      targetProgressRef.current = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      const lo = Math.min(...arr);
+      const hi = Math.max(...arr) || 1;
+      return arr.map((q) => (q - lo) / (hi - lo));
     };
 
-    const tick = () => {
-      const diff = targetProgressRef.current - smoothProgressRef.current;
-      if (Math.abs(diff) > 0.0005) {
-        smoothProgressRef.current += diff * 0.16;
-        setProgress(smoothProgressRef.current);
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(rafId);
-    };
-  }, [reducedMotion]);
-
-  // IntersectionObserver for stage milestones
-  useEffect(() => {
-    if (reducedMotion) return;
-    const observers: IntersectionObserver[] = [];
-    STAGE_ANCHORS.forEach((st, idx) => {
-      const node = document.getElementById(st.id);
-      if (!node) return;
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) setActiveStage(idx);
-          });
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(node);
-      observers.push(obs);
-    });
-    return () => observers.forEach((o) => o.disconnect());
-  }, [reducedMotion]);
-
-  // Pre-compute SVG geometry once for 20-bar and 60-bar views
-  const geometry = useMemo(() => {
-    const bars60 = tourData.daily60;
-    const bars20 = bars60.slice(-20);
-    const W = 880;
-    const H = 260;
-    const PAD_X = 24;
-    const PAD_Y = 20;
-
-    const buildSeries = (bars: typeof bars60) => {
-      const minP = Math.min(...bars.map((b) => b.low));
-      const maxP = Math.max(...bars.map((b) => b.high));
-      const maxV = Math.max(1, ...bars.map((b) => b.volume));
-      const span = Math.max(1, maxP - minP);
-      const yScale = (p: number) => PAD_Y + ((maxP - p) / span) * (H - PAD_Y * 2);
-      const step = (W - PAD_X * 2) / bars.length;
-
-      const candles = bars.map((b, i) => {
-        const cx = PAD_X + (i + 0.5) * step;
-        const yHigh = yScale(b.high);
-        const yLow = yScale(b.low);
-        const yOpen = yScale(b.open);
-        const yClose = yScale(b.close);
-        const bodyTop = Math.min(yOpen, yClose);
-        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
-        const bodyW = Math.max(4, step * 0.56);
-        const volH = (b.volume / maxV) * 52;
-        return {
-          ...b,
-          cx,
-          yHigh,
-          yLow,
-          bodyTop,
-          bodyH,
-          bodyW,
-          volH,
-          bull: b.close >= b.open,
-        };
+    const ridges = [walk(90, 1), walk(90, 1), walk(90, 1)];
+    const linePts = walk(120, 1);
+    const candleShapes = (() => {
+      let prev = 0.25;
+      return Array.from({ length: 24 }, () => {
+        const cl = Math.max(0.08, Math.min(0.92, prev + (rnd() - 0.44) * 0.2));
+        const o = prev;
+        prev = cl;
+        return { o, c: cl, h: Math.max(o, cl) + rnd() * 0.07, l: Math.min(o, cl) - rnd() * 0.07, v: 0.25 + rnd() * 0.75 };
       });
+    })();
+    const sectors = [
+      ["Energy", 0.2],
+      ["Banking", 0.19],
+      ["IT", 0.16],
+      ["Auto", 0.13],
+      ["Health", 0.12],
+      ["Infra", 0.11],
+      ["Metals", 0.09],
+    ] as const;
+    const evNodes = [
+      ["Price", -0.35, -0.3],
+      ["Business", 0.35, -0.3],
+      ["Events", -0.34, 0.3],
+      ["Risk", 0.34, 0.3],
+    ] as const;
 
-      const makePath = (getter: (b: (typeof bars60)[number]) => number | null) => {
-        let d = "";
-        bars.forEach((b, i) => {
-          const val = getter(b);
-          if (val === null || val === undefined) return;
-          const x = PAD_X + (i + 0.5) * step;
-          const y = yScale(val);
-          d += `${d ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)} `;
-        });
-        return d.trim();
-      };
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let N = W < 760 ? 1500 : 3200;
+    let shapes: number[][][] = [];
+    let phaseOffsets: number[] = [];
+    let box = { x: W * 0.42, y: H * 0.2, w: W * 0.5, h: H * 0.62 };
+    let smoothedP = mq.matches ? 9 : 0;
+    let rafId = 0;
+    let hidden = document.hidden;
 
-      const ema20Path = makePath((b) => b.ema20);
-      const ema50Path = makePath((b) => b.ema50);
-
-      // RSI & MACD sub-panel paths (height 72)
-      const rsiPath = (() => {
-        let d = "";
-        bars.forEach((b, i) => {
-          if (b.rsi14 === null || b.rsi14 === undefined) return;
-          const x = PAD_X + (i + 0.5) * step;
-          const y = 64 - (b.rsi14 / 100) * 56;
-          d += `${d ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)} `;
-        });
-        return d.trim();
-      })();
-
-      const macdVals = bars.map((b) => b.macd ?? 0);
-      const maxM = Math.max(1, ...macdVals.map((v) => Math.abs(v)));
-      const macdPath = (() => {
-        let d = "";
-        bars.forEach((b, i) => {
-          if (b.macd === null || b.macd === undefined) return;
-          const x = PAD_X + (i + 0.5) * step;
-          const y = 36 - (b.macd / maxM) * 28;
-          d += `${d ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)} `;
-        });
-        return d.trim();
-      })();
-
-      return { W, H, minP, maxP, candles, ema20Path, ema50Path, rsiPath, macdPath };
+    const buildShapes = () => {
+      const m = W < 760;
+      box = m ? { x: W * 0.07, y: H * 0.47, w: W * 0.86, h: H * 0.42 } : { x: W * 0.43, y: H * 0.19, w: W * 0.5, h: H * 0.64 };
+      const at = (u: number, v: number): [number, number] => [box.x + u * box.w, box.y + v * box.h];
+      // Build 6 key geometry keyframes distributed smoothly over 10 chapters
+      const S: number[][][] = [[], [], [], [], [], []];
+      for (let i = 0; i < N; i++) {
+        const k = i / N;
+        const r = rnd();
+        // Shape 0: Horizon ribbon & particles
+        {
+          const u = rnd();
+          const sp = gauss() * (0.02 + u * u * 0.18);
+          S[0].push(r < 0.72 ? [W * (m ? u : 0.25 + u * 0.75), H * (0.74 - Math.pow(u, 2.1) * (m ? 0.25 : 0.48) + sp), 0] : [rnd() * W, H * (0.74 + Math.pow(rnd(), 2) * 0.25), 0]);
+        }
+        // Shape 1: Single Price Trace
+        {
+          const f = k * (linePts.length - 1);
+          const a = Math.floor(f);
+          const b = Math.min(a + 1, linePts.length - 1);
+          const v = linePts[a] + (linePts[b] - linePts[a]) * (f - a);
+          const [px, py] = at(k, 0.88 - v * 0.72 + gauss() * (r < 0.86 ? 0.004 : 0.06));
+          S[1].push([px, py, 0]);
+        }
+        // Shape 2: Hollow Up (Ice) / Solid Down (Coral) Candlesticks + Volume
+        {
+          const j = i % candleShapes.length;
+          const d = candleShapes[j];
+          const cw = 1 / candleShapes.length;
+          const yMap = (v: number) => 0.74 - v * 0.66;
+          const up = d.c >= d.o;
+          let u = (j + 0.5) * cw;
+          let v: number;
+          const tone = up ? 0 : 1; // 0 = Ice (#8FB4FF), 1 = Coral (#E8786B)
+          if (r < 0.14) {
+            v = yMap(d.l + rnd() * (d.h - d.l));
+          } else if (r < 0.8) {
+            const topY = yMap(Math.max(d.o, d.c));
+            const botY = yMap(Math.min(d.o, d.c));
+            let ex = rnd() - 0.5;
+            let ey = rnd();
+            if (up) {
+              if (rnd() < 0.5) ex = rnd() < 0.5 ? -0.5 : 0.5;
+              else ey = rnd() < 0.5 ? 0 : 1;
+            }
+            u += ex * cw * 0.62;
+            v = topY + (botY - topY) * ey;
+          } else {
+            u += (rnd() - 0.5) * cw * 0.62;
+            v = 1 - rnd() * d.v * 0.17;
+          }
+          const [px, py] = at(u, v);
+          S[2].push([px, py, tone]);
+        }
+        // Shape 3: Sector Clusters
+        {
+          let q = rnd();
+          let j = 0;
+          while (j < 6 && q > sectors[j][1]) {
+            q -= sectors[j][1];
+            j++;
+          }
+          const ang = (j / 7) * Math.PI * 2 - 1.57;
+          const cx = 0.5 + (j ? Math.cos(ang) * 0.36 : 0);
+          const cy = 0.5 + (j ? Math.sin(ang) * 0.36 : 0);
+          const z = rnd() * 2 - 1;
+          const th = rnd() * Math.PI * 2;
+          const rad = Math.min(box.w, box.h) * Math.sqrt(sectors[j][1]) * 0.28;
+          const s = Math.sqrt(1 - z * z);
+          const [px, py] = at(cx, cy);
+          S[3].push([px + Math.cos(th) * s * rad, py + z * rad, j === 2 ? 2 : 0]);
+        }
+        // Shape 4: Evidence Graph & Payoff Arc
+        {
+          const e = evNodes[i % 4];
+          const R = Math.min(box.w, box.h);
+          let u = 0.5;
+          let v = 0.5;
+          const tone = i % 4 === 3 ? 1 : i % 4 === 0 ? 2 : 0;
+          let dx = 0;
+          let dy = 0;
+          if (r < 0.35) {
+            const th = rnd() * Math.PI * 2;
+            const q = Math.sqrt(rnd()) * R * 0.11;
+            dx = Math.cos(th) * q;
+            dy = Math.sin(th) * q;
+          } else if (r < 0.65) {
+            u += e[1];
+            v += e[2];
+            const th = rnd() * Math.PI * 2;
+            dx = Math.cos(th) * R * 0.055;
+            dy = Math.sin(th) * R * 0.055;
+          } else {
+            const f = rnd();
+            u += e[1] * f;
+            v += e[2] * f;
+            dy = Math.sin(f * Math.PI) * gauss() * 11;
+          }
+          const [px, py] = at(u, v);
+          S[4].push([px + dx, py + dy, tone]);
+        }
+        // Shape 5: Final Horizon Sunrise Arc (Obsidian + Champagne)
+        {
+          const u = rnd();
+          if (r < 0.58) {
+            S[5].push([u * W, H * 0.74 + gauss() * 3, 2]);
+          } else {
+            const ang = Math.PI + u * Math.PI;
+            S[5].push([
+              W * 0.5 + Math.cos(ang) * Math.min(W * 0.22, 240),
+              H * 0.74 + Math.sin(ang) * Math.min(W * 0.22, H * 0.26) + gauss() * 4,
+              0,
+            ]);
+          }
+        }
+      }
+      shapes = S;
     };
 
-    return {
-      v20: buildSeries(bars20),
-      v60: buildSeries(bars60),
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      N = W < 760 ? 1500 : 3200;
+      phaseOffsets = Array.from({ length: N }, (_, i) => (i * 0.618033) % 1);
+      buildShapes();
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const onVisibility = () => {
+      hidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const ease = (v: number) => v * v * (3 - 2 * v);
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const renderFrame = (ms: number) => {
+      if (!hidden) {
+        const span = Math.max(1, (trackRef.current?.offsetHeight || H * 10) - H);
+        const chapterProgress = clamp(window.scrollY / span) * (CHAPTERS.length - 1);
+        smoothedP = mq.matches ? Math.round(chapterProgress) : smoothedP + (chapterProgress - smoothedP) * 0.1;
+
+        const rounded = Math.round(smoothedP);
+        setActiveChapter((prev) => (prev !== rounded ? rounded : prev));
+
+        const shapeProgress = (smoothedP / (CHAPTERS.length - 1)) * 5;
+        const i0 = Math.min(4, Math.floor(shapeProgress));
+        const f = shapeProgress - i0;
+        const wl = smoothedP < 1.5 ? mix(H * 0.74, -40, ease(clamp(smoothedP / 1.5))) : smoothedP > 8 ? mix(-40, H * 0.74, ease(clamp((smoothedP - 8) / 1.8))) : -40;
+
+        g.globalAlpha = 1;
+        g.fillStyle = "#07080D";
+        g.fillRect(0, 0, W, H);
+
+        // Obsidian horizon ridges at start & end
+        const ridgeAlpha = smoothedP < 1.5 ? 1 : smoothedP > 8 ? clamp((smoothedP - 8.2) / 1.5) : 0;
+        if (ridgeAlpha > 0) {
+          g.globalAlpha = ridgeAlpha;
+          ["#171A24", "#11131B", "#0B0D14"].forEach((col, j) => {
+            const arr = ridges[j];
+            const top = H * (0.18 - j * 0.045);
+            g.fillStyle = col;
+            g.beginPath();
+            g.moveTo(-20, wl);
+            arr.forEach((v, idx) => g.lineTo(-20 + (idx / (arr.length - 1)) * (W + 40), wl - v * top - 4));
+            g.lineTo(W + 20, wl);
+            g.fill();
+          });
+          g.globalAlpha = 1;
+        }
+
+        const timeSec = mq.matches ? 0 : ms / 1000;
+        g.globalCompositeOperation = "lighter";
+        for (let i = 0; i < N; i++) {
+          const t = ease(clamp((f - 0.15 - phaseOffsets[i] * 0.25) / 0.45));
+          const a = shapes[i0][i];
+          const b = shapes[i0 + 1][i];
+          const swirl = Math.sin(t * Math.PI) * (phaseOffsets[i] - 0.5) * 90;
+          const x = mix(a[0], b[0], t) + swirl + (i0 === 0 ? Math.sin(timeSec * 0.5 + i) * 2 : 0);
+          const y = mix(a[1], b[1], t) + swirl * 0.5;
+          const tone = t < 0.5 ? a[2] : b[2];
+          const sz = i % 97 === 0 ? 2.5 : i % 11 === 0 ? 1.8 : 1.15;
+          g.globalAlpha = i % 97 === 0 ? 0.95 : 0.35 + phaseOffsets[i] * 0.55;
+          // Strictly Obsidian Instrument Palette — ZERO GREEN
+          g.fillStyle = tone === 1 ? "#E8786B" : tone === 2 ? "#D8B878" : "#8FB4FF";
+          g.fillRect(x, y, sz, sz);
+        }
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
+      }
+
+      if (!mq.matches) {
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    rafId = requestAnimationFrame(renderFrame);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      mq.removeEventListener("change", onChange);
     };
   }, []);
 
-  const stageProgress = (start: number, end: number) =>
-    Math.max(0, Math.min(1, (progress - start) / (end - start)));
-
-  const show60 = progress >= 0.44 || reducedMotion;
-  const activeChart = show60 ? geometry.v60 : geometry.v20;
-  const candleRevealCount =
-    progress < 0.08
-      ? 0
-      : progress < 0.22
-        ? Math.max(1, Math.ceil(stageProgress(0.08, 0.22) * activeChart.candles.length))
-        : activeChart.candles.length;
-
-  const volumeScale = progress < 0.22 ? 0 : stageProgress(0.22, 0.34);
-  const crosshairPct = progress >= 0.22 && progress <= 0.38 ? stageProgress(0.22, 0.36) : null;
-  const indicatorDashPct = progress < 0.36 ? 0 : stageProgress(0.36, 0.48);
-  const subpanelReveal = progress >= 0.44;
-  const breadthReveal = progress >= 0.5;
-  const derivativesReveal = progress >= 0.64 && progress < 0.85;
-  const resolved = progress >= 0.85 || reducedMotion;
-
-  const lastBar = tourData.daily60[tourData.daily60.length - 1];
-  const prevBar = tourData.daily60[tourData.daily60.length - 2];
-  const sessionChgPct = ((lastBar.close - prevBar.close) / prevBar.close) * 100;
-
-  const intradayCandles: CandlePayload[] = useMemo(
-    () =>
-      tourData.intraday5m.map((b) => ({
-        timestamp: b.timestamp,
-        timestampIst: b.timestampIst,
-        open: b.open,
-        high: b.high,
-        low: b.low,
-        close: b.close,
-        volume: b.volume,
-      })),
-    []
-  );
-
-  const handleBeaconIntent = (intent: CanvasIntent) => {
-    const params = new URLSearchParams();
-    params.set("view", intent.view);
-    if ("instrumentId" in intent && intent.instrumentId) params.set("instrument", intent.instrumentId);
-    if (intent.view === "ai") params.set("q", intent.query);
-    router.push(`/app?${params.toString()}`);
-  };
+  const current = CHAPTERS[Math.min(CHAPTERS.length - 1, Math.max(0, activeChapter))];
 
   return (
-    <div ref={containerRef} style={{ minHeight: reducedMotion ? "100vh" : "560vh", position: "relative" }}>
-      {/* Sticky full-bleed stage */}
-      <div
-        style={{
-          position: reducedMotion ? "relative" : "sticky",
-          top: 0,
-          minHeight: "100vh",
-          width: "100%",
-          backgroundColor: "var(--bg-primary)",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "28px clamp(20px, 5vw, 72px) 96px",
-          overflow: "hidden",
-        }}
-      >
-        {/* Minimal top anchor: only appears once Stage 4+ or Resolved */}
-        <header
-          className="flex items-center justify-between"
-          style={{
-            opacity: progress > 0.06 || resolved ? 1 : 0,
-            transition: "opacity var(--dur-standard) var(--ease-atlas)",
-          }}
+    <div className="relative min-h-screen bg-[#07080D] text-[#F2EFE8]">
+      <canvas ref={canvasRef} className="fixed inset-0 h-full w-full pointer-events-none" aria-hidden="true" />
+
+      {/* Header */}
+      <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 sm:px-10">
+        <AtlasLogo />
+        <Link
+          href="/app"
+          data-testid="skip-to-terminal"
+          className="rounded-full border border-[#D8B878]/60 bg-[#11131B]/80 px-4 py-2 text-xs font-medium text-[#D8B878] backdrop-blur hover:border-[#D8B878] hover:bg-[#171A24]"
         >
-          <div className="flex items-center gap-3">
-            <AtlasLogo variant="wordmark" size={20} />
-            <FreshnessBadge
-              dataType="HISTORICAL"
-              freshness="FRESH"
-              source={tourData.attribution}
-              timestamp={lastBar.timestamp}
-            />
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
-              {STAGE_ANCHORS[activeStage]?.label}
-            </span>
-            <button
-              type="button"
-              data-testid="enter-workspace-btn"
-              onClick={() => router.push("/app?view=instrument&instrument=NSE:IDX:NIFTY50")}
-              className="px-3.5 py-1.5 rounded-full text-xs cursor-pointer"
-              style={{
-                backgroundColor: "var(--bg-secondary)",
-                border: "1px solid var(--border)",
-                color: "var(--text-primary)",
-              }}
-            >
-              Open Workspace →
-            </button>
-          </div>
-        </header>
+          Skip to terminal →
+        </Link>
+      </header>
 
-        {/* Central Narrative Canvas */}
-        <main className="my-auto w-full max-w-6xl mx-auto">
-          {/* STAGE 0: ARRIVAL */}
-          {!resolved && progress < 0.14 && (
-            <section
-              aria-label="Stage 0 Arrival"
-              className="text-center py-10"
-              style={{
-                opacity: progress < 0.08 ? 1 : Math.max(0, 1 - stageProgress(0.08, 0.14)),
-                transition: "opacity var(--dur-standard) var(--ease-atlas)",
-              }}
-            >
-              <h1
-                className="font-editorial mx-auto"
-                style={{
-                  fontSize: "clamp(32px, 5vw, 60px)",
-                  color: "var(--text-primary)",
-                  fontWeight: 400,
-                  maxWidth: "780px",
-                }}
+      {/* Active Editorial Copy Stage */}
+      {!reducedMotion ? (
+        <main className="fixed left-6 right-12 top-[16vh] z-10 max-w-xl sm:left-12">
+          <div key={current.id} className="transition-opacity duration-300" data-testid="narrative-copy-stage">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#D8B878]">{current.eyebrow}</p>
+            <h1 className="mt-3 font-display text-4xl font-normal leading-[1.05] tracking-[-0.015em] text-[#F2EFE8] sm:text-6xl">
+              {current.title}
+            </h1>
+            <p className="mt-5 max-w-[38ch] text-sm leading-relaxed text-[#9A9FAE] sm:text-base">{current.body}</p>
+            {current.cta && (
+              <Link
+                href="/app"
+                data-testid="open-terminal-cta"
+                className="mt-6 inline-block rounded-full border border-[#D8B878] bg-[#D8B878] px-6 py-2.5 text-sm font-medium text-[#07080D] hover:opacity-90"
               >
-                See the Market. Understand Everything.
-              </h1>
-              <div
-                className="mx-auto my-6"
-                style={{
-                  height: "1px",
-                  width: `${Math.min(280, 60 + progress * 2400)}px`,
-                  backgroundColor: "var(--border)",
-                  transition: "width var(--dur-micro) linear",
-                }}
-              />
-              {/* Seed line */}
-              <div
-                className="mx-auto"
-                style={{
-                  width: "2px",
-                  height: `${28 + stageProgress(0, 0.08) * 32}px`,
-                  backgroundColor: "var(--accent)",
-                }}
-              />
-              <p className="mt-6 text-xs" style={{ color: "var(--text-secondary)" }}>
-                Scroll to unfold the 2026-12-29 NIFTY 50 session
-              </p>
-            </section>
-          )}
-
-          {/* STAGES 1–5: LIVE HISTORICAL SVG COMPOSITION */}
-          {!resolved && progress >= 0.06 && (
-            <section
-              aria-label="Scroll-driven NIFTY 50 historical market composition"
-              style={{
-                transform: derivativesReveal ? "translateY(-18px) scale(0.96)" : "translateY(0) scale(1)",
-                transition: "transform var(--dur-transform) var(--ease-atlas)",
-              }}
-            >
-              {/* Stage 4: Market Breadth + 11 NIFTY Sectoral Tiles */}
-              {breadthReveal && (
-                <div
-                  className="mb-5 pb-4"
-                  style={{ borderBottom: "1px solid var(--border)" }}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-4 mb-3">
-                    <div className="flex items-baseline gap-6 tabular-nums" style={{ fontSize: "13px" }}>
-                      <span style={{ color: "var(--text-secondary)", letterSpacing: "0.06em" }}>BREADTH ({tourData.sessionDate})</span>
-                      <span style={{ color: "var(--positive)", fontWeight: 600 }}>
-                        Advances {tourData.breadth.advances}
-                      </span>
-                      <span style={{ color: "var(--negative)", fontWeight: 600 }}>
-                        Declines {tourData.breadth.declines}
-                      </span>
-                      <span style={{ color: "var(--text-secondary)" }}>
-                        Unchanged {tourData.breadth.unchanged} · Highs {tourData.breadth.newHighs} · Lows {tourData.breadth.newLows}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-11 gap-2">
-                    {tourData.sectors.map((sec) => {
-                      const pos = sec.changePercent >= 0;
-                      return (
-                        <div
-                          key={sec.instrumentId}
-                          className="atlas-sector-breathe px-2.5 py-2 rounded"
-                          style={{
-                            backgroundColor: pos
-                              ? `rgba(57, 139, 120, ${0.08 + sec.rsScore * 0.22})`
-                              : `rgba(217, 120, 104, ${0.08 + (1 - sec.rsScore) * 0.18})`,
-                            border: "1px solid var(--border)",
-                          }}
-                        >
-                          <div className="truncate" style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)" }}>
-                            {sec.name.replace("NIFTY ", "").replace(" Index", "")}
-                          </div>
-                          <div
-                            className="tabular-nums text-xs mt-0.5"
-                            style={{ color: pos ? "var(--positive)" : "var(--negative)" }}
-                          >
-                            {formatPercentChange(sec.changePercent)}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Instrument Callout */}
-              <div className="flex flex-wrap items-baseline justify-between gap-4 mb-2">
-                <div className="flex items-baseline gap-4">
-                  <span style={{ fontSize: "14px", fontWeight: 600, letterSpacing: "0.06em" }}>
-                    NIFTY 50 · NSE
-                  </span>
-                  <span className="tabular-nums" style={{ fontSize: "28px", fontWeight: 600 }}>
-                    ₹{formatIndianGrouping(lastBar.close)}
-                  </span>
-                  <span
-                    className="tabular-nums text-sm"
-                    style={{ color: sessionChgPct >= 0 ? "var(--positive)" : "var(--negative)" }}
-                  >
-                    {formatPercentChange(sessionChgPct)}
-                  </span>
-                </div>
-                <span className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                  {show60 ? "60 sessions" : "20 sessions"} · Session {lastBar.date}
-                </span>
-              </div>
-
-              {/* Pre-computed SVG Chart (Candles + Volume + EMA 20/50 + Crosshair) */}
-              <svg
-                viewBox={`0 0 ${activeChart.W} ${activeChart.H + 64}`}
-                className="w-full"
-                style={{ maxHeight: "340px", overflow: "visible" }}
-                role="img"
-                aria-label="NIFTY 50 real historical OHLC candlestick and EMA chart"
-              >
-                {/* Right Price Axis */}
-                {progress >= 0.24 && (
-                  <g opacity={Math.min(1, stageProgress(0.24, 0.32))}>
-                    <text x={activeChart.W - 4} y={24} textAnchor="end" fontSize="11" fill="#52645C">
-                      {formatIndianGrouping(activeChart.maxP, 0)}
-                    </text>
-                    <text x={activeChart.W - 4} y={activeChart.H - 12} textAnchor="end" fontSize="11" fill="#52645C">
-                      {formatIndianGrouping(activeChart.minP, 0)}
-                    </text>
-                    <line x1={24} y1={activeChart.H} x2={activeChart.W - 24} y2={activeChart.H} stroke="#B9D9CC" strokeWidth="1" />
-                  </g>
-                )}
-
-                {/* Candles */}
-                {activeChart.candles.slice(0, candleRevealCount).map((c) => {
-                  const color = c.bull ? "#398B78" : "#D97868";
-                  return (
-                    <g key={c.date}>
-                      <line x1={c.cx} y1={c.yHigh} x2={c.cx} y2={c.yLow} stroke={color} strokeWidth="1.4" />
-                      <rect
-                        x={c.cx - c.bodyW / 2}
-                        y={c.bodyTop}
-                        width={c.bodyW}
-                        height={c.bodyH}
-                        rx="1.5"
-                        fill={color}
-                      />
-                      {/* Volume bars (Stage 2+) */}
-                      {volumeScale > 0 && (
-                        <rect
-                          x={c.cx - c.bodyW / 2}
-                          y={activeChart.H + 54 - c.volH * volumeScale}
-                          width={c.bodyW}
-                          height={c.volH * volumeScale}
-                          fill={c.bull ? "rgba(57,139,120,0.35)" : "rgba(217,120,104,0.35)"}
-                        />
-                      )}
-                    </g>
-                  );
-                })}
-
-                {/* EMA 20 & EMA 50 stroke-dashoffset ribbons (Stage 3+) */}
-                {indicatorDashPct > 0 && (
-                  <g>
-                    <path
-                      d={activeChart.ema20Path}
-                      fill="none"
-                      stroke="#398B78"
-                      strokeWidth="1.8"
-                      strokeDasharray="1600"
-                      strokeDashoffset={1600 * (1 - indicatorDashPct)}
-                    />
-                    <path
-                      d={activeChart.ema50Path}
-                      fill="none"
-                      stroke="#E9B94D"
-                      strokeWidth="1.8"
-                      strokeDasharray="1600"
-                      strokeDashoffset={1600 * (1 - indicatorDashPct)}
-                    />
-                  </g>
-                )}
-
-                {/* Scroll-scrubbed crosshair (Stage 2) */}
-                {crosshairPct !== null && (
-                  <line
-                    x1={24 + crosshairPct * (activeChart.W - 48)}
-                    y1={12}
-                    x2={24 + crosshairPct * (activeChart.W - 48)}
-                    y2={activeChart.H + 54}
-                    stroke="#344B45"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                )}
-              </svg>
-
-              {/* Stage 3 Sub-panels: RSI(14) + MACD(12,26,9) */}
-              {subpanelReveal && !derivativesReveal && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-3 pt-3" style={{ borderTop: "1px solid var(--border)" }}>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span style={{ color: "var(--text-secondary)" }}>RSI(14)</span>
-                      <span className="tabular-nums font-medium">{lastBar.rsi14?.toFixed(2)}</span>
-                    </div>
-                    <svg viewBox={`0 0 ${activeChart.W} 72`} className="w-full h-14">
-                      <line x1="24" y1="22" x2={activeChart.W - 24} y2="22" stroke="#B9D9CC" strokeDasharray="3 3" />
-                      <line x1="24" y1="48" x2={activeChart.W - 24} y2="48" stroke="#B9D9CC" strokeDasharray="3 3" />
-                      <path d={activeChart.rsiPath} fill="none" stroke="#398B78" strokeWidth="1.8" />
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span style={{ color: "var(--text-secondary)" }}>MACD(12, 26, 9)</span>
-                      <span className="tabular-nums font-medium">{lastBar.macd?.toFixed(2)}</span>
-                    </div>
-                    <svg viewBox={`0 0 ${activeChart.W} 72`} className="w-full h-14">
-                      <line x1="24" y1="36" x2={activeChart.W - 24} y2="36" stroke="#B9D9CC" strokeDasharray="3 3" />
-                      <path d={activeChart.macdPath} fill="none" stroke="#344B45" strokeWidth="1.8" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-
-              {/* Stage 5: Derivatives Option Chain Waterfall */}
-              {derivativesReveal && (
-                <div className="mt-4 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-4">
-                      <span style={{ fontSize: "13px", fontWeight: 600 }}>
-                        OPTION CHAIN WATERFALL · {tourData.optionChain.expiry}
-                      </span>
-                      <span className="text-xs tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                        PCR(OI) <strong>{tourData.optionChain.pcrOi}</strong> · Max Pain{" "}
-                        <strong>₹{formatIndianGrouping(tourData.optionChain.maxPain, 0)}</strong>
-                      </span>
-                    </div>
-                    <FreshnessBadge
-                      dataType="SIMULATED"
-                      freshness="FRESH"
-                      source={tourData.optionChain.source}
-                      timestamp={lastBar.timestamp}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    {tourData.optionChain.strikes.map((row) => {
-                      const maxOi = Math.max(...tourData.optionChain.strikes.map((s) => Math.max(s.putOi, s.callOi)));
-                      const putW = Math.round((row.putOi / maxOi) * 100);
-                      const callW = Math.round((row.callOi / maxOi) * 100);
-                      return (
-                        <div
-                          key={row.strike}
-                          onMouseEnter={() => setHoveredStrike(row)}
-                          className="grid items-center gap-3 py-0.5 cursor-pointer"
-                          style={{ gridTemplateColumns: "1fr 78px 1fr", fontSize: "12px" }}
-                        >
-                          <div className="flex items-center justify-end gap-2">
-                            <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                              {(row.putOi / 100000).toFixed(1)}L
-                            </span>
-                            <div
-                              className="h-2 rounded-l-full"
-                              style={{ width: `${putW}%`, backgroundColor: "rgba(57,139,120,0.6)" }}
-                            />
-                          </div>
-                          <div className="text-center tabular-nums font-medium">{formatIndianGrouping(row.strike, 0)}</div>
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="h-2 rounded-r-full"
-                              style={{ width: `${callW}%`, backgroundColor: "rgba(217,120,104,0.6)" }}
-                            />
-                            <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                              {(row.callOi / 100000).toFixed(1)}L
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {hoveredStrike && (
-                    <div
-                      className="mt-2 px-3 py-1.5 rounded text-xs tabular-nums flex flex-wrap gap-4"
-                      style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-                    >
-                      <span>Strike ₹{formatIndianGrouping(hoveredStrike.strike, 0)}</span>
-                      <span>Call Δ {hoveredStrike.callGreeks.delta} · Θ {hoveredStrike.callGreeks.theta}</span>
-                      <span>Put Δ {hoveredStrike.putGreeks.delta} · Γ {hoveredStrike.putGreeks.gamma}</span>
-                      <span>Vega {hoveredStrike.callGreeks.vega}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* STAGE 6: RESOLUTION INTO WORKSPACE MODE */}
-          {resolved && (
-            <section
-              aria-label="ATLAS Live Workspace Mode"
-              data-testid="tour-resolved-workspace"
-              className="py-4"
-              style={{ animation: "fadeIn var(--dur-transform) var(--ease-atlas)" }}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-4 mb-3">
-                <div>
-                  <span
-                    className="text-xs uppercase tracking-widest"
-                    style={{ color: "var(--accent)", fontWeight: 600 }}
-                  >
-                    You are now in ATLAS.
-                  </span>
-                  <div className="flex items-baseline gap-4 mt-1">
-                    <h2 className="font-editorial text-2xl m-0">NIFTY 50 · 5-Minute Workspace</h2>
-                    <span className="tabular-nums text-xl font-semibold">
-                      ₹{formatIndianGrouping(intradayCandles[intradayCandles.length - 1].close)}
-                    </span>
-                  </div>
-                </div>
-                {reducedMotion && (
-                  <p className="text-xs max-w-md" style={{ color: "var(--text-secondary)" }}>
-                    Reduced-motion summary: resolved directly to the interactive NIFTY 50 5-minute workspace backed by real historical NSE session data.
-                  </p>
-                )}
-              </div>
-
-              <AtlasChart candles={intradayCandles} showVolume={false} height={360} />
-            </section>
-          )}
+                Open ATLAS Horizon
+              </Link>
+            )}
+          </div>
         </main>
-
-        {/* Footer Attribution & Accessible Tour Narration */}
-        <footer className="flex flex-wrap items-center justify-between gap-4 text-xs" style={{ color: "var(--text-secondary)" }}>
-          <span>{tourData.attribution}</span>
-          <details>
-            <summary className="cursor-pointer">Accessible summary of the six tour stages</summary>
-            <p className="mt-2 max-w-2xl leading-relaxed">
-              Stage 0 arrives on an editorial off-white canvas. Stage 1 draws 20 real OHLC candles from the 2026-12-29 NIFTY 50 session.
-              Stage 2 adds session volume bars and scroll-scrubbed crosshairs. Stage 3 reveals EMA(20), EMA(50), RSI(14), and MACD(12,26,9) across 60 sessions.
-              Stage 4 adds real constituent market breadth and 11 NIFTY sectoral relative-strength tiles. Stage 5 renders a simulated Black-Scholes option chain waterfall with PCR and Max Pain.
-              Stage 6 resolves into the interactive NIFTY 50 5-minute workspace with the Beacon command surface.
-            </p>
-          </details>
-        </footer>
-      </div>
-
-      {/* Scroll Stage Anchor Elements for IntersectionObserver */}
-      {!reducedMotion && (
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-          {STAGE_ANCHORS.map((s) => (
-            <div
-              key={s.id}
-              id={s.id}
-              style={{
-                position: "absolute",
-                top: `${s.range[0] * 100}%`,
-                height: `${(s.range[1] - s.range[0]) * 100}%`,
-                width: "1px",
-              }}
-            />
+      ) : (
+        /* prefers-reduced-motion static accessible layout */
+        <main className="mx-auto max-w-4xl space-y-6 px-6 pb-24 pt-28" data-testid="narrative-reduced-motion">
+          {CHAPTERS.map((ch) => (
+            <section key={ch.id} className="rounded-[8px] border border-[#252A38] bg-[#11131B] p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#D8B878]">{ch.eyebrow}</p>
+              <h2 className="mt-2 font-display text-2xl text-[#F2EFE8]">{ch.title}</h2>
+              <p className="mt-2 text-sm text-[#9A9FAE]">{ch.body}</p>
+            </section>
           ))}
-        </div>
+          <Link href="/app" className="inline-block rounded-full bg-[#D8B878] px-6 py-2.5 text-sm font-medium text-[#07080D]">
+            Open ATLAS Horizon →
+          </Link>
+        </main>
       )}
 
-      {/* Beacon fades in upon Stage 6 resolution (or always accessible via Cmd/Ctrl-K) */}
-      <Beacon
-        instruments={DEFAULT_INSTRUMENTS}
-        currentInstrumentId="NSE:IDX:NIFTY50"
-        onIntent={handleBeaconIntent}
-        visible={resolved || progress >= 0.78}
-      />
+      {/* 10-Chapter Right Navigation Margin */}
+      {!reducedMotion && (
+        <nav aria-label="Scroll narrative chapters" className="fixed right-4 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1.5">
+          {CHAPTERS.map((ch, idx) => (
+            <button
+              key={ch.id}
+              type="button"
+              aria-label={`Jump to chapter ${ch.eyebrow}`}
+              aria-current={idx === activeChapter ? "true" : undefined}
+              onClick={() => {
+                const track = trackRef.current;
+                if (!track) return;
+                const span = track.offsetHeight - window.innerHeight;
+                window.scrollTo({ top: (idx / (CHAPTERS.length - 1)) * span, behavior: "smooth" });
+              }}
+              className="group flex items-center justify-end py-1"
+            >
+              <span
+                className={`block h-[2px] transition-all duration-300 ${
+                  idx === activeChapter ? "w-7 bg-[#D8B878]" : "w-3 bg-[#252A38] group-hover:w-5 group-hover:bg-[#9A9FAE]"
+                }`}
+              />
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {/* Scroll Track Spacer for 10 Chapters */}
+      {!reducedMotion && <div ref={trackRef} style={{ height: `${CHAPTERS.length * 95}vh` }} aria-hidden="true" />}
+
+      {/* Source Disclosure Footer */}
+      <footer className="fixed bottom-4 left-6 z-20 text-[11px] text-[#9A9FAE] sm:left-12">
+        Illustrative geometric series for narrative demonstration · Live workspace queries NSE/BSE UDiFF Bhavcopy (2026-12-15 to 2026-12-29)
+      </footer>
     </div>
   );
 }

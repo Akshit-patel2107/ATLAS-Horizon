@@ -37,6 +37,8 @@ export interface Instrument {
 }
 
 export interface QuotePayload {
+  symbol?: string;
+  name?: string;
   lastPrice: number;
   open: number;
   high: number;
@@ -105,6 +107,7 @@ export interface MarketIntelligenceSnapshot {
     advances: number;
     declines: number;
     unchanged: number;
+    adRatio?: number;
     newHighs: number;
     newLows: number;
     universeSize: number;
@@ -112,12 +115,18 @@ export interface MarketIntelligenceSnapshot {
   };
   volatility: {
     indiaVix?: number | null;
-    realisedVol20d: number;
+    realisedVol20d: number | null;
     methodology: string;
   };
   concentration: {
-    top10WeightEstimatePct: number;
+    top10TurnoverSharePct?: number | null;
+    top10WeightEstimatePct?: number;
     methodology: string;
+  };
+  regime?: {
+    classification: string;
+    factors: string[];
+    disclaimer: string;
   };
   globalContext: {
     instrumentId: string;
@@ -233,6 +242,20 @@ export interface AIQueryResponse {
   query: string;
   language: "en" | "hi" | "gu" | "hinglish";
   domain: string;
+  modelMode?: string;
+  unmatchedNumbersCheck?: {
+    passed: boolean;
+    unmatched: string[];
+  };
+  structuredReport?: {
+    facts?: string[];
+    interpretation?: string[];
+    conflictingEvidence?: string[];
+    missingData?: string[];
+    risks?: string[];
+    sourcesWithDates?: string[];
+    confidence?: string;
+  };
   modelGateway: {
     provider: string;
     model: string;

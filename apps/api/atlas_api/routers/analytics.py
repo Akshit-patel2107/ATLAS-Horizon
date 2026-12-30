@@ -45,18 +45,26 @@ class BacktestReq(BaseModel):
     strategy: Literal["ema_crossover", "rsi_mean_reversion", "breakout_20"] = "ema_crossover"
     timeframe: str = "1d"
     initialCapital: float = Field(default=1_000_000.0, gt=0)
-    transactionCostBps: float = Field(default=10.0, ge=0, le=200)
-    slippageBps: float = Field(default=5.0, ge=0, le=200)
+    transactionCostBps: Optional[float] = Field(default=None, ge=0, le=200)
+    slippageBps: Optional[float] = Field(default=None, ge=0, le=200)
     provider: Optional[str] = None
 
 
 @router.get("/market/intelligence")
 async def market_intelligence(provider: Optional[str] = Query(default=None)):
+    try:
+        provider_registry.get(provider)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     return await compute_market_intelligence(provider)
 
 
 @router.post("/scanners/run")
 async def run_scanner(req: ScannerReq):
+    try:
+        provider_registry.get(req.provider)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     hits = await run_radar_scan(req.conditionTree, provider_name=req.provider)
     return {"count": len(hits), "hits": hits}
 
@@ -161,6 +169,11 @@ async def execute_backtest(req: BacktestReq):
     try:
         prov = provider_registry.get(req.provider)
         pts = await prov.get_historical_data(req.instrumentId, req.timeframe)
+        if len(pts) < 30:
+            raise ValueError(
+                f"Stored {prov.name} archive has {len(pts)} sessions for {req.instrumentId}; "
+                "causal backtest requires >= 30 sessions (no silent mock fallback). Import extended CSV or select provider='synthetic' for simulation."
+            )
         return run_backtest(
             candles=[p.payload for p in pts],
             instrument_id=req.instrumentId,
@@ -172,5 +185,7 @@ async def execute_backtest(req: BacktestReq):
             transaction_cost_bps=req.transactionCostBps,
             slippage_bps=req.slippageBps,
         )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except (KeyError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

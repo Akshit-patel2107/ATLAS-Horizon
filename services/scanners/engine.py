@@ -1,10 +1,5 @@
-import math
-from typing import Any, Literal, Optional
-import numpy as np
-
-from atlas_providers.base.registry import provider_registry
-from atlas_services.indicators.engine import compute_all_indicators
-from atlas_services.instruments.registry import instrument_registry
+from typing import Any, Optional
+from atlas_services.market_data.bhavcopy import bhavcopy_pipeline
 
 
 def _eval_leaf(metrics: dict[str, Any], cond: dict[str, Any]) -> bool:
@@ -23,9 +18,7 @@ def _eval_leaf(metrics: dict[str, Any], cond: dict[str, Any]) -> bool:
     if op == "lte":
         return float(val) <= float(target)
     if op == "eq":
-        return val == target
-    if op == "in" and isinstance(target, list):
-        return val in target
+        return str(val).upper() == str(target).upper()
     return False
 
 
@@ -43,90 +36,106 @@ def evaluate_condition_tree(metrics: dict[str, Any], node: dict[str, Any]) -> bo
     return _eval_leaf(metrics, node)
 
 
-async def run_radar_scan(condition_tree: Optional[dict[str, Any]] = None, provider_name: Optional[str] = None) -> list[dict]:
-    provider = provider_registry.get(provider_name)
-    nifty_candles = [c.payload for c in await provider.get_historical_data("NSE:IDX:NIFTY50", "1d")]
-    equities = instrument_registry.list_all("EQ")
+async def run_radar_scan(condition_tree: Optional[dict[str, Any]] = None, provider_name: Optional[str] = None, limit: int = 50) -> list[dict]:
+    """
+    Opportunity Radar scanning real NSE Cash EOD Bhavcopy universe in DuckDB
+    across price, % change, volume, turnover, delivery %, and window relative strength.
+    """
+    con = bhavcopy_pipeline._connect()
+    try:
+        bhavcopy_pipeline.ensure_schema(con)
+        latest_row = con.execute("SELECT MAX(trade_date) FROM daily_bars WHERE exchange = 'NSE'").fetchone()
+        latest_dt = latest_row[0] if latest_row and latest_row[0] else None
+        if not latest_dt:
+            return []
 
-    default_tree = condition_tree or {
-        "logic": "OR",
-        "conditions": [
-            {"field": "rsi14", "op": "gt", "value": 55},
-            {"field": "relativeStrength20d", "op": "gt", "value": 1.0},
-            {"field": "relativeVolume", "op": "gt", "value": 1.2},
-        ],
-    }
+        nifty_hist = con.execute("SELECT close FROM index_bars WHERE index_name = 'Nifty 50' ORDER BY trade_date ASC").fetchall()
+        nifty_ret = ((float(nifty_hist[-1][0]) / float(nifty_hist[0][0])) - 1.0) * 100.0 if len(nifty_hist) >= 2 else 0.0
 
-    hits: list[dict] = []
-    for eq in equities:
-        try:
-            pts = await provider.get_historical_data(eq.instrument_id, "1d")
-            if len(pts) < 25:
-                continue
-            candles = [p.payload for p in pts]
-            ind = compute_all_indicators(candles, benchmark_candles=nifty_candles)
-            last = candles[-1]
-            prev = candles[-2]
-            chg_pct = ((last.close - prev.close) / prev.close) * 100.0 if prev.close else 0.0
-            gap_pct = ((last.open - prev.close) / prev.close) * 100.0 if prev.close else 0.0
-            closes = np.array([c.close for c in candles], dtype=float)
-            log_rets = np.diff(np.log(closes[-21:]))
-            realised_vol = float(np.std(log_rets, ddof=1) * math.sqrt(252.0) * 100.0)
-            high_20 = float(max(c.high for c in candles[-21:-1]))
-            low_20 = float(min(c.low for c in candles[-21:-1]))
-            ema20_val = ind["ema20"].latest
-            ema50_val = ind["ema50"].latest
-            rsi_val = ind["rsi14"].latest
-            rel_vol = ind["volume"].latest["relativeVolume"] if ind["volume"].ready else None
-            rs_val = ind["relativeStrength"].latest["outperformancePct"] if ind.get("relativeStrength") and ind["relativeStrength"].ready else None
-            trend = "UPTREND" if (ema20_val and ema50_val and ema20_val > ema50_val and last.close > ema20_val) else ("DOWNTREND" if (ema20_val and last.close < ema20_val) else "SIDEWAYS")
+        rows = con.execute(
+            """
+            WITH stats AS (
+                SELECT isin, AVG(volume) AS avg_vol, MAX(high) AS win_high, MIN(low) AS win_low,
+                       FIRST(close ORDER BY trade_date ASC) AS first_close,
+                       COUNT(*) AS bar_count
+                FROM daily_bars WHERE exchange = 'NSE' GROUP BY isin
+            )
+            SELECT d.isin, sm.nse_symbol, sm.name, sm.sector, sm.segment,
+                   d.close, d.prev_close, d.open, d.high, d.low, d.volume,
+                   d.turnover_inr, d.deliv_pct, s.avg_vol, s.win_high, s.win_low, s.first_close, s.bar_count
+            FROM daily_bars d
+            JOIN security_master sm ON d.isin = sm.isin
+            JOIN stats s ON d.isin = s.isin
+            WHERE d.exchange = 'NSE' AND d.trade_date = ? AND d.turnover_inr >= 5000000
+            ORDER BY d.turnover_inr DESC
+            LIMIT 600
+            """,
+            [latest_dt],
+        ).fetchall()
+
+        default_tree = condition_tree or {
+            "logic": "AND",
+            "conditions": [
+                {"field": "changePercent", "op": "gte", "value": 1.0},
+                {"field": "deliveryPct", "op": "gte", "value": 40.0},
+            ],
+        }
+
+        hits: list[dict] = []
+        for r in rows:
+            isin, sym, name, sector, segment, close, prev, op, hi, lo, vol, turn_inr, deliv_pct, avg_vol, win_hi, win_lo, first_cl, bar_cnt = r
+            chg_pct = ((close - prev) / prev) * 100.0 if prev and prev > 0 else 0.0
+            gap_pct = ((op - prev) / prev) * 100.0 if prev and prev > 0 else 0.0
+            rel_vol = (vol / avg_vol) if avg_vol and avg_vol > 0 else 1.0
+            win_ret = ((close / first_cl) - 1.0) * 100.0 if first_cl and first_cl > 0 else chg_pct
+            rs = win_ret - nifty_ret
+            rng_pct = ((hi - lo) / close) * 100.0 if close > 0 else 0.0
 
             metrics = {
-                "price": round(last.close, 2),
+                "price": round(float(close), 2),
                 "changePercent": round(chg_pct, 2),
-                "volume": int(last.volume),
-                "relativeVolume": rel_vol,
-                "rsi14": round(float(rsi_val), 2) if rsi_val is not None else None,
-                "ema20": round(float(ema20_val), 2) if ema20_val is not None else None,
-                "ema50": round(float(ema50_val), 2) if ema50_val is not None else None,
+                "volume": int(vol),
+                "relativeVolume": round(rel_vol, 2),
+                "turnoverCr": round(float(turn_inr) / 1e7, 2),
+                "deliveryPct": round(float(deliv_pct or 0.0), 2),
                 "gapPercent": round(gap_pct, 2),
-                "breakout20d": last.close > high_20,
-                "breakdown20d": last.close < low_20,
-                "relativeStrength20d": round(float(rs_val), 2) if rs_val is not None else None,
-                "volatility20d": round(realised_vol, 2),
-                "sector": eq.sector,
-                "trend": trend,
+                "relativeStrength": round(rs, 2),
+                "rangeVolatilityPct": round(rng_pct, 2),
+                "segment": segment,
+                "sector": sector,
+                "nearWindowHigh": close >= win_hi * 0.985,
             }
 
             if evaluate_condition_tree(metrics, default_tree):
-                evidence = []
-                if metrics["rsi14"] is not None:
-                    evidence.append(f"RSI(14) at {metrics['rsi14']}")
-                if metrics["relativeStrength20d"] is not None:
-                    evidence.append(f"20D RS vs NIFTY 50: {metrics['relativeStrength20d']:+.2f}%")
-                if metrics["relativeVolume"] is not None:
-                    evidence.append(f"Relative volume: {metrics['relativeVolume']:.2f}x 20D avg")
-                if metrics["breakout20d"]:
-                    evidence.append(f"Closed above 20D high ({high_20:.2f})")
-
+                evidence = [
+                    f"Close {close:.2f} ({chg_pct:+.2f}%) on {latest_dt}",
+                    f"Turnover ₹{metrics['turnoverCr']:.2f} Cr · Delivery {metrics['deliveryPct']:.1f}%",
+                    f"Rel Volume {metrics['relativeVolume']:.2f}x · Rel Strength vs NIFTY {rs:+.2f}%",
+                ]
                 hits.append(
                     {
-                        "instrumentId": eq.instrument_id,
-                        "symbol": eq.symbol,
-                        "name": eq.name,
-                        "sector": eq.sector,
+                        "instrumentId": isin,
+                        "isin": isin,
+                        "symbol": sym or isin,
+                        "name": name,
+                        "sector": sector,
+                        "segment": segment,
                         "lastPrice": metrics["price"],
                         "changePercent": metrics["changePercent"],
-                        "whyDetected": "Matched quantitative screen conditions across momentum, relative strength, or volume expansion.",
-                        "supportingEvidence": evidence or [f"Trend classified as {trend}"],
+                        "whyDetected": "Matched quantitative screen over official NSE Cash EOD Bhavcopy.",
+                        "supportingEvidence": evidence,
                         "metricValues": metrics,
-                        "dataFreshness": pts[-1].freshness,
-                        "dataType": pts[-1].dataType,
-                        "potentialRisk": f"20D annualized volatility is {realised_vol:.1f}%; screening metrics describe historical structure, not guaranteed returns.",
-                        "invalidationCondition": f"Close below EMA(20) ({metrics['ema20']}) or loss of relative strength.",
+                        "dataFreshness": "FRESH",
+                        "dataType": "EOD",
+                        "detectedAt": f"{latest_dt}T15:30:00+05:30",
+                        "source": f"NSE UDiFF CM & Delivery Bhavcopy ({latest_dt})",
+                        "potentialRisk": f"Intraday high-low range is {rng_pct:.2f}%; EOD screen is descriptive only, never a trade guarantee.",
+                        "invalidationCondition": f"Close below session low ₹{lo:.2f} or turnover/delivery contraction.",
                         "timeframe": "1d",
                     }
                 )
-        except Exception:
-            continue
-    return hits
+                if len(hits) >= limit:
+                    break
+        return hits
+    finally:
+        con.close()

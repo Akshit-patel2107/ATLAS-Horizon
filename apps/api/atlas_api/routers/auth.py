@@ -1,4 +1,6 @@
+import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -11,6 +13,7 @@ from atlas_api.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    decrypt_secret,
     encrypt_secret,
     get_current_user,
     hash_password,
@@ -20,6 +23,7 @@ from atlas_api.core.security import (
 from atlas_infra.database.models import BrokerCredential, Portfolio, RefreshTokenRecord, User
 from atlas_infra.database.session import get_db
 from atlas_infra.monitoring.audit import record_audit
+from atlas_providers.broker.adapters import fyers_adapter, upstox_adapter
 from atlas_providers.broker.provider import SUPPORTED_PRIVATE_BROKERS
 
 router = APIRouter(prefix="/api/v1", tags=["auth-and-broker"])
@@ -29,11 +33,23 @@ class RegisterReq(BaseModel):
     email: str = Field(min_length=4, max_length=255)
     fullName: str = Field(min_length=2, max_length=128)
     password: str = Field(min_length=8, max_length=128)
+    depthPreference: Literal["beginner", "pro"] = "beginner"
 
 
 class LoginReq(BaseModel):
     email: str
     password: str
+
+
+class RecoverReq(BaseModel):
+    email: str
+    recoveryCode: str
+    newPassword: str = Field(min_length=8, max_length=128)
+
+
+class PrefReq(BaseModel):
+    depthPreference: Literal["beginner", "pro"]
+    publicModePref: bool = False
 
 
 class RefreshReq(BaseModel):
@@ -55,26 +71,33 @@ async def register(req: RegisterReq, request: Request, db: AsyncSession = Depend
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail="Email already registered")
 
-    user = User(email=email, full_name=req.fullName.strip(), password_hash=hash_password(req.password))
+    recovery_plain = f"ATLAS-{secrets.token_hex(4).upper()}-{secrets.token_hex(4).upper()}"
+    user = User(
+        email=email,
+        full_name=req.fullName.strip(),
+        password_hash=hash_password(req.password),
+        recovery_code_hash=hash_password(recovery_plain),
+        depth_preference=req.depthPreference,
+    )
     db.add(user)
     await db.flush()
 
-    default_pf = Portfolio(user_id=user.id, name="Primary Research Portfolio", cash_inr=1_000_000.0)
-    db.add(default_pf)
-
+    db.add(Portfolio(user_id=user.id, name="Primary Research Portfolio", cash_inr=1_000_000.0))
     jti = str(uuid4())
     settings = get_settings()
-    rt = RefreshTokenRecord(
-        user_id=user.id,
-        jti=jti,
-        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days),
+    db.add(
+        RefreshTokenRecord(
+            user_id=user.id,
+            jti=jti,
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days),
+        )
     )
-    db.add(rt)
     await db.commit()
     await record_audit(db, user_id=user.id, action="USER_REGISTER", resource="users", ip_address=request.client.host if request.client else "local")
 
     return {
-        "user": {"id": user.id, "email": user.email, "fullName": user.full_name},
+        "user": {"id": user.id, "email": user.email, "fullName": user.full_name, "depthPreference": user.depth_preference},
+        "recoveryCode": recovery_plain,
         "accessToken": create_access_token(user.id, user.email),
         "refreshToken": create_refresh_token(user.id, jti),
     }
@@ -101,10 +124,25 @@ async def login(req: LoginReq, request: Request, db: AsyncSession = Depends(get_
     await record_audit(db, user_id=user.id, action="USER_LOGIN", resource="auth", ip_address=request.client.host if request.client else "local")
 
     return {
-        "user": {"id": user.id, "email": user.email, "fullName": user.full_name},
+        "user": {"id": user.id, "email": user.email, "fullName": user.full_name, "depthPreference": user.depth_preference},
         "accessToken": create_access_token(user.id, user.email),
         "refreshToken": create_refresh_token(user.id, jti),
     }
+
+
+@router.post("/auth/recover")
+async def recover_password(req: RecoverReq, request: Request, db: AsyncSession = Depends(get_db)):
+    email = req.email.strip().lower()
+    res = await db.execute(select(User).where(User.email == email))
+    user = res.scalar_one_or_none()
+    if not user or not user.recovery_code_hash or not verify_password(req.recoveryCode.strip(), user.recovery_code_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or recovery code")
+    user.password_hash = hash_password(req.newPassword)
+    new_recovery = f"ATLAS-{secrets.token_hex(4).upper()}-{secrets.token_hex(4).upper()}"
+    user.recovery_code_hash = hash_password(new_recovery)
+    await db.commit()
+    await record_audit(db, user_id=user.id, action="PASSWORD_RECOVERED", resource="auth", ip_address=request.client.host if request.client else "local")
+    return {"recovered": True, "newRecoveryCode": new_recovery}
 
 
 @router.post("/auth/refresh")
@@ -140,7 +178,31 @@ async def refresh(req: RefreshReq, db: AsyncSession = Depends(get_db)):
 
 @router.get("/auth/me")
 async def me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "fullName": user.full_name}
+    return {
+        "id": user.id,
+        "email": user.email,
+        "fullName": user.full_name,
+        "depthPreference": user.depth_preference,
+        "publicModePref": user.public_mode_pref,
+    }
+
+
+@router.patch("/auth/preferences")
+async def update_preferences(req: PrefReq, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    user.depth_preference = req.depthPreference
+    user.public_mode_pref = req.publicModePref
+    await db.commit()
+    return {"depthPreference": user.depth_preference, "publicModePref": user.public_mode_pref}
+
+
+@router.get("/broker/oauth-url")
+async def get_broker_oauth_url(broker: str, client_id: str, redirect_uri: str = "http://127.0.0.1:3010/app"):
+    b = broker.strip().lower()
+    if b == "upstox":
+        return {"broker": "upstox", "authorizeUrl": upstox_adapter.get_authorize_url(client_id=client_id, redirect_uri=redirect_uri)}
+    if b == "fyers":
+        return {"broker": "fyers", "authorizeUrl": fyers_adapter.get_authorize_url(client_id=client_id, redirect_uri=redirect_uri)}
+    raise HTTPException(status_code=400, detail="OAuth dialog helper supports 'upstox' or 'fyers'")
 
 
 @router.post("/broker/credentials", status_code=201)
@@ -154,7 +216,7 @@ async def add_broker_credential(
     if key not in SUPPORTED_PRIVATE_BROKERS:
         raise HTTPException(status_code=400, detail=f"Unsupported broker. Permitted: {list(SUPPORTED_PRIVATE_BROKERS.keys())}")
     if not req.privateUseConfirmed:
-        raise HTTPException(status_code=400, detail="Must confirm private single-user use per DATA_POLICY.md")
+        raise HTTPException(status_code=400, detail="Must confirm private single-user use per SOURCES.md")
 
     cred = BrokerCredential(
         user_id=user.id,
@@ -173,7 +235,7 @@ async def add_broker_credential(
         "brokerName": cred.broker_name,
         "label": cred.label,
         "maskedKey": cred.masked_key,
-        "policy": "PRIVATE_USE_ONLY",
+        "policy": "PRIVATE_USE_ONLY_READ_ONLY",
     }
 
 
@@ -187,11 +249,29 @@ async def list_broker_credentials(user: User = Depends(get_current_user), db: As
             "brokerName": r.broker_name,
             "label": r.label,
             "maskedKey": r.masked_key,
-            "policy": "PRIVATE_USE_ONLY",
+            "policy": "PRIVATE_USE_ONLY_READ_ONLY",
             "createdAt": r.created_at.isoformat(),
         }
         for r in rows
     ]
+
+
+@router.get("/broker/holdings/{cred_id}")
+async def sync_broker_holdings(cred_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(BrokerCredential).where(BrokerCredential.id == cred_id, BrokerCredential.user_id == user.id))
+    row = res.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Broker credential not found")
+    token = decrypt_secret(row.encrypted_access_token)
+    api_key = decrypt_secret(row.encrypted_api_key)
+    try:
+        if row.broker_name == "upstox":
+            return await upstox_adapter.get_holdings(token)
+        if row.broker_name == "fyers":
+            return await fyers_adapter.get_holdings(f"{api_key}:{token}")
+        return {"status": "needs_connection", "requiresReconnect": False, "detail": f"Live holdings sync not yet enabled for {row.broker_name}"}
+    except Exception as exc:
+        return {"status": "connection_error", "requiresReconnect": True, "detail": str(exc), "holdings": []}
 
 
 @router.delete("/broker/credentials/{cred_id}")

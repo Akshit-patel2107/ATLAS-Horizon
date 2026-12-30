@@ -25,10 +25,16 @@ class HoldingReq(BaseModel):
     quantity: float = Field(gt=0)
     averagePrice: float = Field(gt=0)
     notes: str = ""
+    portfolioId: Optional[str] = None
+
+
+class PortfolioCreateReq(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    cashInr: float = Field(default=1_000_000.0, ge=0)
 
 
 class JournalReq(BaseModel):
-    instrumentId: str = "NSE:IDX:NIFTY50"
+    instrumentId: str = "INE002A01018"
     thesis: str = Field(min_length=2)
     outcome: str = "OPEN"
 
@@ -50,9 +56,15 @@ class PaperOrderReq(BaseModel):
     strategyTag: str = "Discretionary"
 
 
-async def _get_or_create_portfolio(user: User, db: AsyncSession) -> Portfolio:
-    res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id))
-    pf = res.scalar_one_or_none()
+async def _get_or_create_portfolio(user: User, db: AsyncSession, portfolio_id: Optional[str] = None) -> Portfolio:
+    if portfolio_id:
+        res = await db.execute(select(Portfolio).where(Portfolio.id == portfolio_id, Portfolio.user_id == user.id))
+        pf = res.scalar_one_or_none()
+        if pf is None:
+            raise HTTPException(status_code=404, detail="Portfolio not found")
+        return pf
+    res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id).order_by(Portfolio.created_at.asc()))
+    pf = res.scalars().first()
     if pf is None:
         pf = Portfolio(user_id=user.id, name="Primary Research Portfolio", cash_inr=1_000_000.0)
         db.add(pf)
@@ -60,12 +72,30 @@ async def _get_or_create_portfolio(user: User, db: AsyncSession) -> Portfolio:
     return pf
 
 
+@router.get("/portfolios")
+async def list_portfolios(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await _get_or_create_portfolio(user, db)
+    res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id).order_by(Portfolio.created_at.asc()))
+    return [
+        {"id": p.id, "name": p.name, "cashInr": p.cash_inr, "createdAt": p.created_at.isoformat()}
+        for p in res.scalars().all()
+    ]
+
+
+@router.post("/portfolio/create", status_code=201)
+async def create_portfolio(req: PortfolioCreateReq, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    pf = Portfolio(user_id=user.id, name=req.name.strip(), cash_inr=req.cashInr)
+    db.add(pf)
+    await db.commit()
+    return {"id": pf.id, "name": pf.name, "cashInr": pf.cash_inr, "createdAt": pf.created_at.isoformat()}
+
+
 @router.get("/portfolio")
-async def get_portfolio(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    pf = await _get_or_create_portfolio(user, db)
+async def get_portfolio(portfolio_id: Optional[str] = None, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    pf = await _get_or_create_portfolio(user, db, portfolio_id=portfolio_id)
     res = await db.execute(select(Holding).where(Holding.portfolio_id == pf.id, Holding.user_id == user.id))
     rows = res.scalars().all()
-    prov = provider_registry.get("csv")
+    prov = provider_registry.get("bhavcopy")
     live_prices: dict[str, float] = {}
     for r in rows:
         try:
@@ -76,9 +106,9 @@ async def get_portfolio(user: User = Depends(get_current_user), db: AsyncSession
 
     bench_ret = 0.0
     try:
-        nifty_pts = await prov.get_historical_data("NSE:IDX:NIFTY50", "1d")
-        if len(nifty_pts) >= 21:
-            bench_ret = round(((nifty_pts[-1].payload.close / nifty_pts[-21].payload.close) - 1.0) * 100.0, 2)
+        nifty_pts = await prov.get_historical_data("NIFTY 50", "1d")
+        if len(nifty_pts) >= 2:
+            bench_ret = round(((nifty_pts[-1].payload.close / nifty_pts[0].payload.close) - 1.0) * 100.0, 2)
     except Exception:
         pass
 
@@ -91,6 +121,7 @@ async def get_portfolio(user: User = Depends(get_current_user), db: AsyncSession
             "realisedPnl": r.realised_pnl,
             "sector": r.sector,
             "notes": r.notes,
+            "createdAt": r.created_at.isoformat(),
         }
         for r in rows
     ]
@@ -112,19 +143,19 @@ async def add_holding(req: HoldingReq, request: Request, user: User = Depends(ge
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
-    pf = await _get_or_create_portfolio(user, db)
+    pf = await _get_or_create_portfolio(user, db, portfolio_id=req.portfolioId)
     h = Holding(
         portfolio_id=pf.id,
         user_id=user.id,
-        instrument_id=rec.instrument_id,
+        instrument_id=rec["isin"],
         quantity=req.quantity,
         average_price=req.averagePrice,
-        sector=rec.sector or "Unclassified",
+        sector=rec.get("sector") or "Unclassified",
         notes=req.notes,
     )
     db.add(h)
     await db.commit()
-    await record_audit(db, user_id=user.id, action="HOLDING_ADDED", resource=rec.instrument_id, ip_address=request.client.host if request.client else "local")
+    await record_audit(db, user_id=user.id, action="HOLDING_ADDED", resource=rec["isin"], ip_address=request.client.host if request.client else "local")
     return {"id": h.id, "instrumentId": h.instrument_id, "quantity": h.quantity, "averagePrice": h.average_price}
 
 
@@ -140,34 +171,53 @@ async def delete_holding(holding_id: str, user: User = Depends(get_current_user)
 
 
 @router.post("/portfolio/import-csv", status_code=201)
-async def import_portfolio_csv(file: UploadFile = File(...), user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def import_portfolio_csv(
+    file: UploadFile = File(...),
+    portfolio_id: Optional[str] = None,
+    symbol_col: Optional[str] = None,
+    qty_col: Optional[str] = None,
+    price_col: Optional[str] = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     raw = await file.read()
     text = enforce_csv_upload_bounds(raw)
-    pf = await _get_or_create_portfolio(user, db)
+    pf = await _get_or_create_portfolio(user, db, portfolio_id=portfolio_id)
     reader = csv.DictReader(io.StringIO(text))
     added = 0
     for row in reader:
-        sym = (row.get("instrumentId") or row.get("symbol") or "").strip()
+        sym = (
+            (row.get(symbol_col) if symbol_col else None)
+            or row.get("instrumentId")
+            or row.get("isin")
+            or row.get("ISIN")
+            or row.get("symbol")
+            or row.get("Symbol")
+            or row.get("TradingSymbol")
+            or ""
+        ).strip()
         rec = instrument_registry.get(sym)
         if not rec:
             continue
-        qty = float(row["quantity"])
-        avg = float(row["averagePrice"])
+        qty_raw = (row.get(qty_col) if qty_col else None) or row.get("quantity") or row.get("Qty") or row.get("qty") or "0"
+        avg_raw = (row.get(price_col) if price_col else None) or row.get("averagePrice") or row.get("AvgPrice") or row.get("avg_price") or "0"
+        qty = float(qty_raw)
+        avg = float(avg_raw)
         if qty <= 0 or avg <= 0:
             continue
         db.add(
             Holding(
                 portfolio_id=pf.id,
                 user_id=user.id,
-                instrument_id=rec.instrument_id,
+                instrument_id=rec["isin"],
                 quantity=qty,
                 average_price=avg,
-                sector=rec.sector or "Unclassified",
+                sector=rec.get("sector") or "Unclassified",
             )
         )
         added += 1
     await db.commit()
-    return {"importedCount": added}
+    return {"importedCount": added, "portfolioId": pf.id}
 
 
 @router.get("/portfolio/journal")
@@ -205,8 +255,8 @@ async def place_paper_order(req: PaperOrderReq, request: Request, user: User = D
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
-    prov = provider_registry.get("csv")
-    q = await prov.get_quote(rec.instrument_id)
+    prov = provider_registry.get("bhavcopy")
+    q = await prov.get_quote(rec["isin"])
     status_str, fill_px, note = evaluate_paper_order_fill(
         side=req.side,
         order_type=req.orderType,
@@ -216,7 +266,7 @@ async def place_paper_order(req: PaperOrderReq, request: Request, user: User = D
     )
     order = PaperOrder(
         user_id=user.id,
-        instrument_id=rec.instrument_id,
+        instrument_id=rec["isin"],
         side=req.side,
         order_type=req.orderType,
         quantity=req.quantity,
@@ -229,7 +279,7 @@ async def place_paper_order(req: PaperOrderReq, request: Request, user: User = D
     )
     db.add(order)
     await db.commit()
-    await record_audit(db, user_id=user.id, action="PAPER_ORDER", resource=rec.instrument_id, detail=f"{req.side} {req.quantity} ({status_str})", ip_address=request.client.host if request.client else "local")
+    await record_audit(db, user_id=user.id, action="PAPER_ORDER", resource=rec["isin"], detail=f"{req.side} {req.quantity} ({status_str})", ip_address=request.client.host if request.client else "local")
     return {
         "id": order.id,
         "instrumentId": order.instrument_id,
@@ -294,7 +344,7 @@ class AlertReq(BaseModel):
 async def list_watchlist(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(WatchlistItem).where(WatchlistItem.user_id == user.id).order_by(WatchlistItem.created_at.desc()))
     items = res.scalars().all()
-    prov = provider_registry.get("csv")
+    prov = provider_registry.get("bhavcopy")
     out = []
     for item in items:
         quote_info = None
@@ -312,10 +362,11 @@ async def add_watchlist_item(req: WatchlistReq, user: User = Depends(get_current
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
-    existing = await db.execute(select(WatchlistItem).where(WatchlistItem.user_id == user.id, WatchlistItem.instrument_id == rec.instrument_id))
+    isin = rec["isin"]
+    existing = await db.execute(select(WatchlistItem).where(WatchlistItem.user_id == user.id, WatchlistItem.instrument_id == isin))
     row = existing.scalar_one_or_none()
     if row is None:
-        row = WatchlistItem(user_id=user.id, instrument_id=rec.instrument_id, note=req.note)
+        row = WatchlistItem(user_id=user.id, instrument_id=isin, note=req.note)
         db.add(row)
         await db.commit()
     return {"id": row.id, "instrumentId": row.instrument_id, "note": row.note}
@@ -336,7 +387,7 @@ async def delete_watchlist_item(item_id: str, user: User = Depends(get_current_u
 async def list_alerts(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(PriceAlert).where(PriceAlert.user_id == user.id).order_by(PriceAlert.created_at.desc()))
     alerts = res.scalars().all()
-    prov = provider_registry.get("csv")
+    prov = provider_registry.get("bhavcopy")
     out = []
     for a in alerts:
         triggered = False
@@ -368,7 +419,8 @@ async def create_alert(req: AlertReq, user: User = Depends(get_current_user), db
     rec = instrument_registry.get(req.instrumentId)
     if not rec:
         raise HTTPException(status_code=404, detail=f"Unknown instrument: {req.instrumentId}")
-    a = PriceAlert(user_id=user.id, instrument_id=rec.instrument_id, condition=req.condition, target_price=req.targetPrice)
+    isin = rec["isin"]
+    a = PriceAlert(user_id=user.id, instrument_id=isin, condition=req.condition, target_price=req.targetPrice)
     db.add(a)
     await db.commit()
     return {"id": a.id, "instrumentId": a.instrument_id, "condition": a.condition, "targetPrice": a.target_price, "active": a.active}

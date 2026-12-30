@@ -1,17 +1,26 @@
 import React from "react";
 import { formatIST } from "@atlas/shared";
 
-export type DataStatus = "live" | "delayed" | "eod" | "historical" | "sample" | "simulated" | "unavailable";
+export type DataStatus =
+  | "live"
+  | "delayed"
+  | "eod"
+  | "historical"
+  | "sample"
+  | "simulated"
+  | "unavailable"
+  | string;
 
 export interface StatusBadgeProps {
   status: DataStatus;
+  label?: string;
   stale?: boolean;
   source?: string;
   asOf?: string;
   fetchedAt?: string;
 }
 
-const LABELS: Record<DataStatus, string> = {
+const LABELS: Record<string, string> = {
   live: "LIVE",
   delayed: "DELAYED",
   eod: "EOD",
@@ -21,16 +30,17 @@ const LABELS: Record<DataStatus, string> = {
   unavailable: "UNAVAILABLE",
 };
 
-export function StatusBadge({ status, stale = false, source, asOf, fetchedAt }: StatusBadgeProps) {
-  const normalized = (status?.toLowerCase() || "historical") as DataStatus;
-  const label = stale ? `${LABELS[normalized] || "EOD"} · STALE` : LABELS[normalized] || "EOD";
+export function StatusBadge({ status, label: customLabel, stale = false, source, asOf, fetchedAt }: StatusBadgeProps) {
+  const normalized = status?.toLowerCase() || "historical";
+  const baseText = customLabel || LABELS[normalized] || String(status || "EOD").toUpperCase();
+  const label = stale ? `${baseText} · STALE` : baseText;
 
   const color =
-    stale || normalized === "delayed" || normalized === "sample"
+    stale || normalized === "delayed" || normalized === "sample" || normalized === "partial"
       ? "#E6A447"
       : normalized === "unavailable"
         ? "#E8786B"
-        : normalized === "live" || normalized === "eod"
+        : normalized === "live" || normalized === "eod" || normalized === "fresh" || normalized === "verified" || normalized === "active"
           ? "#8FB4FF"
           : "#D8B878";
 

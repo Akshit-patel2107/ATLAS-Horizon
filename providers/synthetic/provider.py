@@ -75,15 +75,15 @@ class SyntheticProvider(MarketDataProvider):
         rec = instrument_registry.get(instrument_id)
         if not rec:
             raise KeyError(f"Unknown instrument: {instrument_id}")
-        candles = self._seed_series(rec.instrument_id, 3)
+        candles = self._seed_series(rec["isin"], 3)
         prev = candles[-2]
         last = candles[-1]
         change = round(last.close - prev.close, 2)
         chg_pct = round((change / prev.close) * 100.0, 2)
         now_iso = datetime.now(timezone.utc).isoformat()
         return MarketDataPoint(
-            instrumentId=rec.instrument_id,
-            exchange=rec.exchange,
+            instrumentId=rec["isin"],
+            exchange="NSE",
             timestamp=last.timestamp,
             receivedAt=now_iso,
             source="ATLAS Deterministic Synthetic Engine (SIMULATED)",
@@ -91,7 +91,7 @@ class SyntheticProvider(MarketDataProvider):
             freshness=compute_freshness(self._is_stale()),
             quality="VERIFIED",
             entitlement=self.entitlement,
-            currency=rec.currency,
+            currency="INR",
             payload=QuotePayload(
                 lastPrice=last.close,
                 open=last.open,
@@ -117,7 +117,7 @@ class SyntheticProvider(MarketDataProvider):
         rec = instrument_registry.get(instrument_id)
         if not rec:
             raise KeyError(f"Unknown instrument: {instrument_id}")
-        bars = self._seed_series(rec.instrument_id, 80)
+        bars = self._seed_series(rec["isin"], 80)
         if from_ts:
             bars = [b for b in bars if b.timestamp >= from_ts]
         if to_ts:
@@ -125,8 +125,8 @@ class SyntheticProvider(MarketDataProvider):
         now_iso = datetime.now(timezone.utc).isoformat()
         return [
             MarketDataPoint(
-                instrumentId=rec.instrument_id,
-                exchange=rec.exchange,
+                instrumentId=rec["isin"],
+                exchange="NSE",
                 timestamp=b.timestamp,
                 receivedAt=now_iso,
                 source="ATLAS Deterministic Synthetic Engine (SIMULATED)",
@@ -134,7 +134,7 @@ class SyntheticProvider(MarketDataProvider):
                 freshness=compute_freshness(self._is_stale()),
                 quality="VERIFIED",
                 entitlement=self.entitlement,
-                currency=rec.currency,
+                currency="INR",
                 timeframe=timeframe,
                 payload=b,
             )
@@ -142,7 +142,22 @@ class SyntheticProvider(MarketDataProvider):
         ]
 
     async def get_instruments(self) -> list[InstrumentSchema]:
-        return [r.to_schema() for r in instrument_registry.list_all()]
+        return [
+            InstrumentSchema(
+                instrumentId=r["isin"],
+                exchange="NSE" if r.get("nseSymbol") else "BSE",
+                symbol=r.get("symbol") or r["isin"],
+                tradingSymbol=r.get("nseSymbol") or r.get("bseSymbol") or r["isin"],
+                name=r["name"],
+                instrumentType=r.get("instrumentType") or "EQ",
+                lotSize=r.get("lotSize") or 1,
+                tickSize=r.get("tickSize") or 0.05,
+                currency="INR",
+                sector=r.get("sector") or "Broad",
+                status=r.get("status") or "ACTIVE",
+            )
+            for r in instrument_registry.list_all(limit=100)
+        ]
 
     async def get_market_status(self) -> dict:
         return {

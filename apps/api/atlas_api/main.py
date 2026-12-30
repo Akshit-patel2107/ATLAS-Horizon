@@ -5,11 +5,11 @@ from fastapi.responses import JSONResponse
 
 from atlas_api.core.config import get_settings
 from atlas_api.core.security import rate_limiter
-from atlas_api.routers import ai, analytics, auth, market, portfolio, ws
-from atlas_infra.database.duckdb_store import duckdb_store
+from atlas_api.routers import ai, analytics, auth, market, portfolio, trails, ws
 from atlas_infra.database.session import init_db
 from atlas_providers.base.registry import provider_registry
 from atlas_services.ai.rag import rag_engine
+from atlas_services.market_data.bhavcopy import bhavcopy_pipeline
 
 
 @asynccontextmanager
@@ -18,7 +18,14 @@ async def lifespan(_app: FastAPI):
     from atlas_infra.database.vector_store import upsert_knowledge_embeddings
 
     await init_db()
-    duckdb_store.sync_historical_csvs_to_parquet()
+    con = bhavcopy_pipeline._connect()
+    try:
+        bhavcopy_pipeline.ensure_schema(con)
+        cnt = con.execute("SELECT COUNT(*) FROM security_master").fetchone()[0]
+    finally:
+        con.close()
+    if cnt == 0:
+        bhavcopy_pipeline.ingest_all()
     rag_engine.load()
     chunks = [
         {"doc_id": c.doc_id, "title": c.title, "layer": c.layer, "source": c.source, "text": c.text}
@@ -81,5 +88,6 @@ app.include_router(auth.router)
 app.include_router(market.router)
 app.include_router(analytics.router)
 app.include_router(portfolio.router)
+app.include_router(trails.router)
 app.include_router(ai.router)
 app.include_router(ws.router)

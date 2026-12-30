@@ -44,6 +44,9 @@ export function formatPercentChange(value: number | null | undefined, decimals =
   return `0.${"0".repeat(decimals)}%`;
 }
 
+export const formatInr = formatINR;
+export const formatPercent = formatPercentChange;
+
 export function directionGlyph(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "•";
   if (value > 0) return "▲";

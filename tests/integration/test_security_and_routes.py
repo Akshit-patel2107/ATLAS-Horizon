@@ -10,11 +10,8 @@ from atlas_infra.database.session import reset_engine
 @pytest.fixture
 def isolated_app(tmp_path, monkeypatch):
     db_file = tmp_path / "sec_test.db"
-    duck_file = tmp_path / "sec_market.duckdb"
-    pq_dir = tmp_path / "parquet"
     monkeypatch.setenv("ATLAS_DATABASE_URL", f"sqlite+aiosqlite:///{db_file.as_posix()}")
-    monkeypatch.setenv("ATLAS_DUCKDB_PATH", str(duck_file))
-    monkeypatch.setenv("ATLAS_PARQUET_DIR", str(pq_dir))
+    monkeypatch.setenv("ATLAS_PUBLIC_MODE", "false")
     get_settings.cache_clear()
     reset_engine()
     rate_limiter.reset()
@@ -37,15 +34,13 @@ def test_rate_limit_enforced(isolated_app, monkeypatch):
 
 def test_paper_trading_scanner_fundamentals_and_market_intel(isolated_app):
     with TestClient(app) as client:
-        # Market intelligence from real historical NSE CSVs
         mi = client.get("/api/v1/market/intelligence")
         assert mi.status_code == 200
         mid = mi.json()
         assert len(mid["sectors"]) >= 11
-        assert mid["breadth"]["universeSize"] >= 15
+        assert mid["breadth"]["universeSize"] >= 100
         assert mid["volatility"]["indiaVix"] is not None
 
-        # Opportunity Radar nested AND/OR
         rad = client.post(
             "/api/v1/scanners/run",
             json={"conditionTree": {"logic": "AND", "conditions": [{"field": "price", "op": "gt", "value": 100}]}},
@@ -54,16 +49,16 @@ def test_paper_trading_scanner_fundamentals_and_market_intel(isolated_app):
         assert rad.json()["count"] >= 1
         first_hit = rad.json()["hits"][0]
         assert "invalidationCondition" in first_hit
+        assert "deliveryPct" in first_hit["metricValues"]
 
-        # Fundamentals honesty & ratio calculation
-        f_unavail = client.get("/api/v1/fundamentals/NSE:EQ:RELIANCE")
+        f_unavail = client.get("/api/v1/fundamentals/RELIANCE")
         assert f_unavail.status_code == 200
         assert f_unavail.json()["status"] == "UNAVAILABLE"
 
         f_comp = client.post(
             "/api/v1/fundamentals/compute",
             json={
-                "instrumentId": "NSE:EQ:RELIANCE",
+                "instrumentId": "RELIANCE",
                 "basis": "CONSOLIDATED",
                 "period": "FY26",
                 "source": "User Test Import",
@@ -92,13 +87,12 @@ def test_paper_trading_scanner_fundamentals_and_market_intel(isolated_app):
         assert ratios["roePct"] == 20.0
         assert ratios["freeCashFlowCr"] == 120.0
 
-        # Paper trading clearly labelled SIMULATED
         reg = client.post("/api/v1/auth/register", json={"email": "trader@example.com", "fullName": "Trader", "password": "Password123!"})
         tok = reg.json()["accessToken"]
         ord_res = client.post(
             "/api/v1/paper/orders",
             headers={"Authorization": f"Bearer {tok}"},
-            json={"instrumentId": "NSE:EQ:RELIANCE", "side": "BUY", "orderType": "MARKET", "quantity": 10},
+            json={"instrumentId": "RELIANCE", "side": "BUY", "orderType": "MARKET", "quantity": 10},
         )
         assert ord_res.status_code == 201
         od = ord_res.json()
@@ -129,11 +123,11 @@ def test_watchlist_and_alerts_user_isolation(isolated_app):
         u1 = client.post("/api/v1/auth/register", json={"email": "wl1@example.com", "fullName": "U1", "password": "Password123!"}).json()["accessToken"]
         u2 = client.post("/api/v1/auth/register", json={"email": "wl2@example.com", "fullName": "U2", "password": "Password123!"}).json()["accessToken"]
 
-        w1 = client.post("/api/v1/watchlist", headers={"Authorization": f"Bearer {u1}"}, json={"instrumentId": "NSE:IDX:NIFTY50"})
+        w1 = client.post("/api/v1/watchlist", headers={"Authorization": f"Bearer {u1}"}, json={"instrumentId": "RELIANCE"})
         assert w1.status_code == 201
         wid = w1.json()["id"]
 
-        a1 = client.post("/api/v1/alerts", headers={"Authorization": f"Bearer {u1}"}, json={"instrumentId": "NSE:IDX:NIFTY50", "condition": "ABOVE", "targetPrice": 1000.0})
+        a1 = client.post("/api/v1/alerts", headers={"Authorization": f"Bearer {u1}"}, json={"instrumentId": "RELIANCE", "condition": "ABOVE", "targetPrice": 100.0})
         assert a1.status_code == 201
 
         assert len(client.get("/api/v1/watchlist", headers={"Authorization": f"Bearer {u1}"}).json()) == 1
@@ -144,4 +138,3 @@ def test_watchlist_and_alerts_user_isolation(isolated_app):
         assert len(u1_alerts) == 1
         assert u1_alerts[0]["triggered"] is True
         assert len(client.get("/api/v1/alerts", headers={"Authorization": f"Bearer {u2}"}).json()) == 0
-

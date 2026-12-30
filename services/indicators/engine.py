@@ -348,11 +348,172 @@ def compute_relative_strength(closes: np.ndarray, benchmark_closes: np.ndarray, 
     )
 
 
+def compute_wma(closes: np.ndarray, period: int = 20) -> IndicatorSeries:
+    n = len(closes)
+    if n < period:
+        return _insufficient("WMA", str(period), period, n)
+    weights = np.arange(1, period + 1, dtype=float)
+    denom = float(np.sum(weights))
+    out = np.full(n, np.nan, dtype=float)
+    for i in range(period - 1, n):
+        out[i] = float(np.dot(closes[i - period + 1 : i + 1], weights) / denom)
+    vals = _clean(out)
+    return IndicatorSeries(name="WMA", period=str(period), ready=True, latest=vals[-1], values=vals)
+
+
+def compute_roc(closes: np.ndarray, period: int = 12) -> IndicatorSeries:
+    n = len(closes)
+    if n < period + 1:
+        return _insufficient("ROC", str(period), period + 1, n)
+    out = np.full(n, np.nan, dtype=float)
+    for i in range(period, n):
+        if closes[i - period] != 0:
+            out[i] = ((closes[i] - closes[i - period]) / closes[i - period]) * 100.0
+    vals = _clean(out)
+    return IndicatorSeries(name="ROC", period=str(period), ready=True, latest=vals[-1], values=vals)
+
+
+def compute_williams_r(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, period: int = 14) -> IndicatorSeries:
+    n = len(closes)
+    if n < period:
+        return _insufficient("WilliamsR", str(period), period, n)
+    out = np.full(n, np.nan, dtype=float)
+    for i in range(period - 1, n):
+        hh = float(np.max(highs[i - period + 1 : i + 1]))
+        ll = float(np.min(lows[i - period + 1 : i + 1]))
+        out[i] = -50.0 if hh == ll else -100.0 * (hh - closes[i]) / (hh - ll)
+    vals = _clean(out)
+    return IndicatorSeries(name="WilliamsR", period=str(period), ready=True, latest=vals[-1], values=vals)
+
+
+def compute_cci(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, period: int = 20) -> IndicatorSeries:
+    n = len(closes)
+    if n < period:
+        return _insufficient("CCI", str(period), period, n)
+    tp = (highs + lows + closes) / 3.0
+    out = np.full(n, np.nan, dtype=float)
+    for i in range(period - 1, n):
+        win = tp[i - period + 1 : i + 1]
+        sma_tp = float(np.mean(win))
+        mad = float(np.mean(np.abs(win - sma_tp)))
+        out[i] = 0.0 if mad == 0 else (tp[i] - sma_tp) / (0.015 * mad)
+    vals = _clean(out)
+    return IndicatorSeries(name="CCI", period=str(period), ready=True, latest=vals[-1], values=vals)
+
+
+def compute_donchian(highs: np.ndarray, lows: np.ndarray, period: int = 20) -> IndicatorSeries:
+    n = len(highs)
+    if n < period:
+        return _insufficient("Donchian", str(period), period, n)
+    upper = np.full(n, np.nan, dtype=float)
+    lower = np.full(n, np.nan, dtype=float)
+    mid = np.full(n, np.nan, dtype=float)
+    for i in range(period - 1, n):
+        u = float(np.max(highs[i - period + 1 : i + 1]))
+        l = float(np.min(lows[i - period + 1 : i + 1]))
+        upper[i] = u
+        lower[i] = l
+        mid[i] = (u + l) / 2.0
+    u_v, l_v, m_v = _clean(upper), _clean(lower), _clean(mid)
+    return IndicatorSeries(
+        name="Donchian",
+        period=str(period),
+        ready=True,
+        latest={"upper": u_v[-1], "middle": m_v[-1], "lower": l_v[-1]},
+        values=m_v,
+        extra={"upper": u_v, "lower": l_v},
+    )
+
+
+def compute_keltner(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, period: int = 20, mult: float = 2.0) -> IndicatorSeries:
+    n = len(closes)
+    if n < period + 1:
+        return _insufficient("Keltner", f"{period},{mult}", period + 1, n)
+    mid_res = compute_ema(closes, period)
+    atr_res = compute_atr(highs, lows, closes, period)
+    mid = np.array([v if v is not None else np.nan for v in mid_res.values], dtype=float)
+    atr = np.array([v if v is not None else np.nan for v in atr_res.values], dtype=float)
+    upper = _clean(mid + mult * atr)
+    lower = _clean(mid - mult * atr)
+    m_v = _clean(mid)
+    return IndicatorSeries(
+        name="Keltner",
+        period=f"{period},{mult}",
+        ready=True,
+        latest={"middle": m_v[-1], "upper": upper[-1], "lower": lower[-1]},
+        values=m_v,
+        extra={"upper": upper, "lower": lower},
+    )
+
+
+def compute_ichimoku(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray) -> IndicatorSeries:
+    n = len(closes)
+    if n < 52:
+        return _insufficient("Ichimoku", "9,26,52", 52, n)
+    def _mid(arr_h, arr_l, p):
+        res = np.full(n, np.nan, dtype=float)
+        for i in range(p - 1, n):
+            res[i] = (float(np.max(arr_h[i - p + 1 : i + 1])) + float(np.min(arr_l[i - p + 1 : i + 1]))) / 2.0
+        return res
+    tenkan = _mid(highs, lows, 9)
+    kijun = _mid(highs, lows, 26)
+    span_a = (tenkan + kijun) / 2.0
+    span_b = _mid(highs, lows, 52)
+    t_v, k_v, a_v, b_v = _clean(tenkan), _clean(kijun), _clean(span_a), _clean(span_b)
+    return IndicatorSeries(
+        name="Ichimoku",
+        period="9,26,52",
+        ready=True,
+        latest={"tenkan": t_v[-1], "kijun": k_v[-1], "senkouA": a_v[-1], "senkouB": b_v[-1]},
+        values=t_v,
+        extra={"kijun": k_v, "senkouA": a_v, "senkouB": b_v},
+    )
+
+
+def compute_mfi(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, volumes: np.ndarray, period: int = 14) -> IndicatorSeries:
+    n = len(closes)
+    if n < period + 1:
+        return _insufficient("MFI", str(period), period + 1, n)
+    if float(np.sum(volumes)) <= 0:
+        return IndicatorSeries(name="MFI", period=str(period), ready=False, insufficientReason="MFI requires positive volume.", values=[])
+    tp = (highs + lows + closes) / 3.0
+    rmf = tp * volumes
+    pos_mf = np.zeros(n, dtype=float)
+    neg_mf = np.zeros(n, dtype=float)
+    for i in range(1, n):
+        if tp[i] > tp[i - 1]:
+            pos_mf[i] = rmf[i]
+        elif tp[i] < tp[i - 1]:
+            neg_mf[i] = rmf[i]
+    out = np.full(n, np.nan, dtype=float)
+    for i in range(period, n):
+        p_sum = float(np.sum(pos_mf[i - period + 1 : i + 1]))
+        n_sum = float(np.sum(neg_mf[i - period + 1 : i + 1]))
+        if n_sum == 0:
+            out[i] = 100.0 if p_sum > 0 else 50.0
+        else:
+            out[i] = 100.0 - (100.0 / (1.0 + p_sum / n_sum))
+    vals = _clean(out)
+    return IndicatorSeries(name="MFI", period=str(period), ready=True, latest=vals[-1], values=vals)
+
+
+def compute_accumulation_distribution(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, volumes: np.ndarray) -> IndicatorSeries:
+    n = len(closes)
+    if n < 2:
+        return _insufficient("AccumDist", "all", 2, n)
+    ad = np.zeros(n, dtype=float)
+    for i in range(n):
+        rng = highs[i] - lows[i]
+        mfm = ((closes[i] - lows[i]) - (highs[i] - closes[i])) / rng if rng > 0 else 0.0
+        ad[i] = (ad[i - 1] if i > 0 else 0.0) + mfm * volumes[i]
+    vals = _clean(ad)
+    return IndicatorSeries(name="AccumDist", period="all", ready=True, latest=vals[-1], values=vals)
+
+
 def compute_all_indicators(
     candles: list[CandlePayload],
     benchmark_candles: Optional[list[CandlePayload]] = None,
 ) -> dict[str, IndicatorSeries]:
-    opens = np.array([c.open for c in candles], dtype=float)
     highs = np.array([c.high for c in candles], dtype=float)
     lows = np.array([c.low for c in candles], dtype=float)
     closes = np.array([c.close for c in candles], dtype=float)
@@ -362,15 +523,24 @@ def compute_all_indicators(
         "sma20": compute_sma(closes, 20),
         "ema20": compute_ema(closes, 20),
         "ema50": compute_ema(closes, 50),
+        "wma20": compute_wma(closes, 20),
         "vwap": compute_vwap(highs, lows, closes, volumes),
         "rsi14": compute_rsi(closes, 14),
         "macd": compute_macd(closes, 12, 26, 9),
         "bollinger": compute_bollinger(closes, 20, 2.0),
+        "keltner": compute_keltner(highs, lows, closes, 20, 2.0),
+        "donchian": compute_donchian(highs, lows, 20),
         "atr14": compute_atr(highs, lows, closes, 14),
         "adx14": compute_adx(highs, lows, closes, 14),
         "supertrend": compute_supertrend(highs, lows, closes, 10, 3.0),
+        "ichimoku": compute_ichimoku(highs, lows, closes),
         "stochastic": compute_stochastic(highs, lows, closes, 14, 3),
+        "cci20": compute_cci(highs, lows, closes, 20),
+        "roc12": compute_roc(closes, 12),
+        "williamsR14": compute_williams_r(highs, lows, closes, 14),
         "obv": compute_obv(closes, volumes),
+        "mfi14": compute_mfi(highs, lows, closes, volumes, 14),
+        "accumDist": compute_accumulation_distribution(highs, lows, closes, volumes),
         "volume": compute_volume_analysis(volumes, 20),
     }
     if benchmark_candles:

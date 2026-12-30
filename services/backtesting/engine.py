@@ -3,6 +3,7 @@ from typing import Literal
 import numpy as np
 
 from atlas_api.schemas import CandlePayload
+from atlas_services.backtesting.costs import STATUTORY_COST_SCHEDULE
 from atlas_services.indicators.engine import compute_ema, compute_rsi
 
 
@@ -58,24 +59,30 @@ def run_backtest(
     candles: list[CandlePayload],
     instrument_id: str,
     timeframe: str = "1d",
-    data_source: str = "Attributed CSV",
-    data_type: str = "HISTORICAL",
+    data_source: str = "NSE/BSE Official EOD Bhavcopy",
+    data_type: str = "EOD",
     strategy: Literal["ema_crossover", "rsi_mean_reversion", "breakout_20"] = "ema_crossover",
     initial_capital: float = 1_000_000.0,
-    transaction_cost_bps: float = 10.0,
-    slippage_bps: float = 5.0,
+    transaction_cost_bps: float | None = None,
+    slippage_bps: float | None = None,
     risk_free_rate_pct: float = 6.5,
 ) -> dict:
     """
     Causal bar-by-bar backtest engine.
     - Signal at bar i close executes strictly at bar i+1 open (zero look-ahead bias).
-    - Includes transaction costs + slippage on both entry and exit.
+    - Uses dated Indian statutory cost schedule (STT, exchange, SEBI, stamp duty, GST) + slippage.
     """
     if len(candles) < 30:
         raise ValueError("Backtest requires at least 30 bars")
 
+    eff_slip = STATUTORY_COST_SCHEDULE.default_slippage_bps if slippage_bps is None else slippage_bps
+    round_trip_bps = (
+        (transaction_cost_bps * 2.0 + eff_slip * 2.0)
+        if transaction_cost_bps is not None
+        else STATUTORY_COST_SCHEDULE.total_round_trip_bps(eff_slip)
+    )
     signals = generate_causal_signals(candles, strategy)
-    cost_rate = (transaction_cost_bps + slippage_bps) / 10000.0
+    cost_rate = (round_trip_bps / 2.0) / 10000.0
 
     cash = initial_capital
     qty = 0.0
@@ -162,9 +169,11 @@ def run_backtest(
         "dataSource": data_source,
         "dataType": data_type,
         "executionModel": "Causal signal on bar t close -> fill on bar t+1 open (no look-ahead)",
+        "costScheduleEffective": STATUTORY_COST_SCHEDULE.effective_date,
+        "survivorshipNote": "Backtest runs on available surviving series only; verify delisted symbols before long-horizon conclusions.",
         "riskFreeRatePct": risk_free_rate_pct,
-        "transactionCostBps": transaction_cost_bps,
-        "slippageBps": slippage_bps,
+        "transactionCostBps": round(round_trip_bps / 2.0 - eff_slip, 2),
+        "slippageBps": eff_slip,
         "metrics": {
             "totalReturnPct": round(total_ret_pct, 2),
             "cagrPct": round(cagr_pct, 2),

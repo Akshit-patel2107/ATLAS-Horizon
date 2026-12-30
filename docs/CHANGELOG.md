@@ -1,9 +1,8 @@
-# ATLAS Horizon — Changelog (`CHANGELOG.md`)
+# Changelog — ATLAS Horizon (Obsidian Instrument)
 
-## 2026-12-30 — Obsidian Instrument Transition (Phase 0 Audit & Phase 1 Setup)
-- Audited prior `#F5F8F2`/`#398B78` build against the Obsidian Instrument Master Build Prompt (Part A & Part B).
-- Removed Yahoo Finance historical CSVs, `providers/public/`, and `historicalTourData.json` as source-of-truth datasets.
-- Staged official NSE UDiFF Cash, Delivery, Indices, F&O, and BSE UDiFF Cash bhavcopies in `data/raw/bhavcopy/`.
-- Self-hosted `BodoniModa.woff2` and `InstrumentSans.woff2` under `apps/web/src/fonts/`.
-- Saved visual motion reference to `design-reference/atlas-horizon.html`.
-- Initialized Git repository and added `docs/SOURCES.md`, `DECISIONS.md`, `DATA_DICTIONARY.md`, `FEATURE_STATUS.md`.
+## 2026-12-30 — Obsidian Instrument Full Rewrite (Phases 1–10)
+- **Visual System:** Replaced light/green aesthetic completely with Obsidian Instrument tokens (`#07080D`, `#11131B`, `#171A24`, `#252A38`, `#D8B878` Champagne, `#8FB4FF` Ice up, `#E8786B` Coral down, `#E6A447` Amber caution). Self-hosted `BodoniModa.woff2` and `InstrumentSans.woff2`.
+- **Market Data Infrastructure:** Replaced Yahoo Finance as primary source with official NSE/BSE UDiFF Cash Bhavcopy, NSE Indices (`ind_close_all`), NSE Security Delivery (`sec_bhavdata_full`), and NSE F&O Bhavcopy (`BhavCopy_NSE_FO`) ingested into DuckDB + Parquet (`6,700` ISIN-unified instruments, `42,660` CM bars, `1,690` index bars, `43,633` F&O contracts).
+- **Compliance & Controls:** Added Personal vs Public Disclosure Mode lock (`/api/v1/mode`), one-time password recovery codes (`/auth/recover`), saved research trails (`/trails`), persisted chart drawings (`/drawings`), and read-only Upstox/FYERS BYOB OAuth scaffolding.
+- **Analytics & AI:** Expanded indicator engine (`WMA`, `CCI`, `ROC`, `Williams %R`, `Donchian`, `Keltner`, `Ichimoku`, `MFI`, `A/D`), real solved Black-Scholes IV over NSE F&O chains, Indian statutory brokerage/STT cost model, XIRR computation, and 50-question AI evaluation suite with unmatched-number verification.
+- **Frontend:** Built 10-chapter Obsidian Scroll Narrative (`/`), `cmdk` Command Bar (`Ctrl/Cmd+K`), Focus Workspace (`Today`, `Universe`, `Company`, `Radar`, `Derivatives`, `Portfolio`, `Replay`, `Research`, `Paper Desk`, `Intelligence`, `Settings`), 3-subject Split Compare, Beginner/Pro depth toggle, and Evidence Drawer.
